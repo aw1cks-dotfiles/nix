@@ -93,10 +93,10 @@ It is not proof of a complete migration: the operator owns backup, quiescence,
 path selection, and completion. Migration and recovery are manual; already-moved
 stores need no repeat migration.
 
-The XDG package retains a narrow upstream patch separating project `.omp` plugin
-registry discovery from the relocatable user root. Custom upstream packages must
-support that source patch. Tern receives the active agent directory separately
-through its `omp_dir` setting.
+OMP keeps project plugin registries and skill manifests in `<project>/.omp`
+independently of the relocated user root, so the XDG package needs no source
+patch. Tern receives the active agent directory separately through its `omp_dir`
+setting.
 
 ## Manual move to XDG
 
