@@ -185,9 +185,9 @@ Consumers that previously assigned `skillsSource` must migrate to `select` and `
 
 Assembly copies references, scripts, executable permissions, and upstream root licence notices into `.upstream-license` within each downloaded skill directory.
 It does not execute upstream scripts.
-Three local patches correct coroutine move ownership, io_uring provided-buffer setup/SQE selection, and unsafe kernel debugger entry guidance.
-They apply during assembly, not evaluation; a patch that no longer applies blocks the build and must be reviewed when updating the input.
-No patched derivation is read during evaluation.
+Assembly applies no local patches: the coroutine ownership, io_uring
+provided-buffer and kernel debugger guidance fixes are upstream. On Linux,
+`agent-skills-patches` still compiles the coroutine and io_uring examples.
 
 The shared input declarations automatically generate downstream `follows` entries.
 The downstream export projects the skill revisions from the library checkout's `flake.lock` into revision-pinned URLs; downstreams do not need to copy that lockfile.

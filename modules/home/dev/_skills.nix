@@ -6,11 +6,6 @@
 }:
 let
   policy = sourcePolicy;
-  patches = {
-    cpp-coroutines = ./files/agents/patches/cpp-coroutines.patch;
-    io-uring = ./files/agents/patches/io-uring.patch;
-    kernel-debugging = ./files/agents/patches/kernel-debugging.patch;
-  };
   validId = id: builtins.match "[a-z0-9][a-z0-9_-]*/[a-z0-9][a-z0-9._-]*" id != null;
   checkedId =
     id:
@@ -43,7 +38,6 @@ let
           value = {
             source = root;
             inherit license;
-            patches = lib.optional (namespace == "lowlevel" && builtins.hasAttr name patches) patches.${name};
           };
         }
       ]
@@ -104,7 +98,6 @@ let
         id: source:
         lib.nameValuePair (checkedId id) {
           inherit source;
-          patches = [ ];
           license = null;
         }
       ) extra;
@@ -195,9 +188,6 @@ let
             mkdir -p ${target}
             cp -a ${lib.escapeShellArg "${descriptor.source}"}/. ${target}/
             chmod -R u+w ${target}
-            ${lib.concatMapStringsSep "\n" (patch: ''
-              (cd ${target} && ${pkgs.patch}/bin/patch --batch --forward -p1 --fuzz=0 < ${lib.escapeShellArg "${patch}"})
-            '') (descriptor.patches or [ ])}
             ${lib.optionalString ((descriptor.license or null) != null) ''
               mkdir -p ${target}/.upstream-license
               ${lib.concatStringsSep "\n" (

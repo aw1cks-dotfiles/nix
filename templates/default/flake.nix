@@ -83,7 +83,7 @@
     };
     llm-agents.url = "github:numtide/llm-agents.nix";
     low-level-dev-skills = {
-      url = "github:mohitmishra786/low-level-dev-skills/bdc58472fa9f309ed1b3f7d985a0d8e9bd8f4608";
+      url = "github:mohitmishra786/low-level-dev-skills/18f29518a47fda070e6ec1268cb577692fae9a10";
       flake = false;
     };
     lucidglyph = {
@@ -112,7 +112,7 @@
     nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixos-unstable";
     oh-my-pi.url = "github:can1357/oh-my-pi";
     rewrite-rs-skills = {
-      url = "github:rewrite-rs/skills/ae0fd62485d071437ae5e6c4036c986b0dd122a0";
+      url = "github:rewrite-rs/skills/3401e9684565e101c8da6c196f66c01160f77c9a";
       flake = false;
     };
     rust-overlay = {
@@ -124,7 +124,7 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     trailofbits-skills = {
-      url = "github:trailofbits/skills/e4dd0bb5b15535f7c5a0834187dffba6ac37e4ff";
+      url = "github:trailofbits/skills/149d7b21f4067765b82e67029730b42d228ef4b4";
       flake = false;
     };
     treefmt-nix = {
