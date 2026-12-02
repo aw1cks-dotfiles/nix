@@ -83,19 +83,19 @@
             options = {
               frontier = mkModelTierOption {
                 description = "Frontier model used for the most demanding planning and review tasks.";
-                model = "openai-codex/gpt-6.2-astra:max";
+                model = "anthropic/claude-fable-5-2:max";
               };
               premium = mkModelTierOption {
                 description = "Premium model used for primary interactive work.";
-                model = "openai-codex/gpt-6.2-sol:xhigh";
+                model = "anthropic/claude-opus-5-5:high";
               };
               standard = mkModelTierOption {
                 description = "Standard model used for general delegated work.";
-                model = "openai-codex/gpt-6.2-sol:medium";
+                model = "anthropic/claude-sonnet-5-5:high";
               };
               small = mkModelTierOption {
                 description = "Small model used for exploration and lightweight background work.";
-                model = "openai-codex/gpt-6-luna:medium";
+                model = "anthropic/claude-haiku-5-5:medium";
               };
             };
           };
