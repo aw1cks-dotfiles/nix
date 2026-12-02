@@ -49,7 +49,6 @@
           symbolPreset = "nerd";
           task.showResolvedModelBadge = true;
           tui = {
-            completeScrollback = true;
             imeSafeCursor = true;
             resizeScrollback = "rebuild";
             titleSpinner = "pulse";

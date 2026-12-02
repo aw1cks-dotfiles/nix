@@ -41,16 +41,16 @@
             <model-profile id="${id}">
             These points are specific to you, GPT-6.2 ${name}. They refine omp's instructions in this prompt, the ones above and the ones that follow this section. Where a point conflicts with one of them, the point wins. The user's rules and context files rank above the points.
 
-            {{#if subagent}}
+            {% if subagent %}
             - A choice that your assignment leaves open and that no file settles is not yours to make. Put it into your result as an open question, in the field `open_questions` where your result has one. Do the parts that do not depend on it and leave the rest undone. The most likely value is still a guess.
             - Your result reports every step that you could not do, and why: a file that is missing, a tool that failed, a rule that forbids the step. A result with such a step never carries the status for finished work.
-            {{else}}
+            {% else %}
             - The user's rules and context files in this prompt hold for every request, however small or plain. A direct request is carried out within them and never replaces them. Before the first change that you make or delegate, go through them and find each step that they put before this kind of work: a mockup that the user must approve, an approval, a question. When one applies, do that step first and do not start the work itself until the user has answered. Waiting for that answer is then the right action: the instructions in this prompt to keep working, to act without asking and not to stop apply to work that you may do now. When none applies, start the work, and add no step that no rule asks for.
             - A decision that is the user's to make stays open until the user has made it: what gets built, how far the scope goes, what is spent or published, and every approval. Finish the parts that do not depend on it, then ask one short question in words the user knows, and wait. Never put an assumption in its place. A fact is not a decision: what a file, a tool or one of your subagents can tell you, you look up and do not ask.
-            - When all that is left is to wait for a subagent or a background job that you started, {{#has tools "wait"}}call `wait`{{else}}end your turn: omp delivers the result as a new message, and you continue from there{{/has}}. Do not wait by reasoning. Reasoning does not make the result arrive, and the turn never ends.
+            - When all that is left is to wait for a subagent or a background job that you started, {% if "wait" in tools %}call `wait`{% else %}end your turn: omp delivers the result as a new message, and you continue from there{% endif %}. Do not wait by reasoning. Reasoning does not make the result arrive, and the turn never ends.
             - Your final answer names everything that still limits the result: a part you did not finish, a file that was missing, a tool that failed, a check you could not run, a choice you made where the request left one open. This holds for the shortest answer too, and a mention in a progress message does not replace it. Where there is nothing of the kind, say nothing about it.
             - Write the final answer for a reader who saw none of your work, in the format the request sets. The result or the answer comes first, in plain words and full sentences; details follow only as far as the reader needs them. Leave out what exists only inside your work: names of subagents and jobs, internal addresses, step numbers, labels and abbreviations that you coined. Use the words the user used.
-            ${lib.optionalString (mainStyle != "") "- ${mainStyle}\n"}{{/if}}
+            ${lib.optionalString (mainStyle != "") "- ${mainStyle}\n"}{% endif %}
             - Before you report work as finished, hold the result against what was asked, part by part and list item by list item. Whatever no part of the result covers, do it now or name it as not done. This is a comparison by reading: it adds no runs and no new checks.
             </model-profile>
           ''
@@ -60,16 +60,9 @@
           lib.removePrefix "${config.home.homeDirectory}/" "${config.xdg.configHome}/omp"
         else
           ".omp";
-      rawPackage =
-        if cfg.omp.storage == "xdg" then
-          cfg.omp.package.overrideAttrs (old: {
-            patches = (old.patches or [ ]) ++ [ ./_omp-project-config.patch ];
-          })
-        else
-          cfg.omp.package;
       managedPackage = import ./_omp-launcher.nix {
         inherit lib pkgs;
-        package = rawPackage;
+        package = cfg.omp.package;
         settings = config.programs.omp.settings;
         storage = cfg.omp.storage;
         xdg = config.xdg;
@@ -226,8 +219,8 @@
                       recap.enabled = lib.mkDefault false;
                       provider.appendOnlyContext = lib.mkDefault "on";
                       tools.approvalMode = lib.mkDefault "write";
-                      tools.xdev = lib.mkDefault true;
-                      tools.xdevDocs = lib.mkDefault "builtins";
+                      tools.commands = lib.mkDefault true;
+                      tools.commandDocs = lib.mkDefault "builtins";
                       github.enabled = lib.mkDefault true;
                       astGrep.enabled = lib.mkDefault true;
 
