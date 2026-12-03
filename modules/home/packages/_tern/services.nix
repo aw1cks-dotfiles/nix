@@ -25,9 +25,12 @@ let
       type = lib.types.bool;
       default = true;
       description = ''
-        Start at login/user-manager startup. Disabling this leaves a manually
-        startable unit. This module never stops or adopts native/installer jobs;
-        explicitly retire those supervisors before enabling management.
+        Start at login/user-manager startup (on Linux, the session daemon binds
+        to graphical-session.target so spawned panes inherit the desktop session
+        environment, while the remote server stays on default.target).
+        Disabling this leaves a manually startable unit. This module never stops
+        or adopts native/installer jobs; explicitly retire those supervisors
+        before enabling management.
       '';
     };
     environment = lib.mkOption {
@@ -384,11 +387,17 @@ in
         let
           name = lib.removeSuffix "-managed" (lib.removePrefix "tern-" unitName);
           service = cfg.${name};
+          isDaemon = name == "daemon";
+          target = if isDaemon then "graphical-session.target" else "default.target";
         in
         {
           Unit = {
             Description = "Tern managed ${name} (user only)";
             X-SwitchMethod = "keep-old";
+          }
+          // lib.optionalAttrs isDaemon {
+            After = [ "graphical-session.target" ];
+            PartOf = [ "graphical-session.target" ];
           };
           Service = {
             Type = "simple";
@@ -400,7 +409,7 @@ in
             StandardError = "journal";
             KillMode = "process";
           };
-          Install.WantedBy = lib.optional service.autostart "default.target";
+          Install.WantedBy = lib.optional service.autostart target;
         }
       );
     })
