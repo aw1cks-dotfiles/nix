@@ -80,7 +80,7 @@
           graphviz
 
           # misc
-          coder
+          (coder.override { channel = "mainline"; })
           pandoc
           tectonic
           fswatch
