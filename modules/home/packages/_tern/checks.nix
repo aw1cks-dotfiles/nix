@@ -94,6 +94,16 @@ let
       }
     ];
   };
+  systemdServices = fixture.config.systemd.user.services;
+  noAutostartServices =
+    (mkFixture (
+      fixtureModules
+      ++ [
+        {
+          services.tern.daemon.autostart = false;
+        }
+      ]
+    )).config.systemd.user.services;
 in
 assert rejected { services.tern.remote.relay.enable = true; };
 assert rejected { modules.tern.socket = "/${lib.concatStrings (lib.replicate 108 "x")}"; };
@@ -103,6 +113,17 @@ assert lib.all rejected (
 assert builtins.isString disabledPluginFixture.config.home.activationPackage.drvPath;
 assert
   !(builtins.hasAttr "${lib.removePrefix "${fixture.config.home.homeDirectory}/" fixture.config.modules.tern.configDirectory}/plugins/disabled-malformed.path" disabledPluginFixture.config.home.file);
+assert
+  !pkgs.stdenv.hostPlatform.isLinux
+  || (
+    systemdServices.tern-daemon-managed.Unit.After == [ "graphical-session.target" ]
+    && systemdServices.tern-daemon-managed.Unit.PartOf == [ "graphical-session.target" ]
+    && systemdServices.tern-daemon-managed.Install.WantedBy == [ "graphical-session.target" ]
+    && noAutostartServices.tern-daemon-managed.Install.WantedBy == [ ]
+    && !(builtins.hasAttr "After" systemdServices.tern-remote-managed.Unit)
+    && !(builtins.hasAttr "PartOf" systemdServices.tern-remote-managed.Unit)
+    && systemdServices.tern-remote-managed.Install.WantedBy == [ "default.target" ]
+  );
 pkgs.runCommand "tern-settings-checks"
   {
     nativeBuildInputs = [

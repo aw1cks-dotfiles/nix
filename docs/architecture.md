@@ -636,6 +636,13 @@ launchd supervisor policy, or disabling services, can still stop processes.
 Plan those changes explicitly. Darwin logs live in private `daemon.log` /
 `remote.log` files under the corresponding state directory; Linux uses the journal.
 
+On Linux, `tern-daemon-managed.service` binds to `graphical-session.target`
+(`After`, `PartOf`, and `WantedBy` when `autostart = true`) so it starts after
+the desktop session imports `DISPLAY`, `WAYLAND_DISPLAY`, and `XAUTHORITY` into
+`systemd --user`, and stops when the graphical session ends. `tern-remote-managed.service`
+stays on `default.target` so headless remote serving remains available without a
+graphical session.
+
 Upstream references: [keymaps](https://docs.stencil.so/tern/guides/commands.html),
 [themes](https://docs.stencil.so/tern/guides/themes.html),
 [settings API](https://docs.stencil.so/tern/reference/api-window.html#settings-cx).
