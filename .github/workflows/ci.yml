@@ -67,7 +67,7 @@ jobs:
           gc-max-store-size-linux: 2G
           gc-max-store-size-macos: 2G
       - name: Configure public Cachix substitutions
-        uses: cachix/cachix-action@38b082610b782e7e93e209c35fd730d399dee866 # v17
+        uses: cachix/cachix-action@982fc1dcbd6f7b2fc2fffb14df5755bd482f4a1d # v18
         with:
           name: aw1cks-nix
           # PRs and builds never receive publishing credentials. Upload only the
