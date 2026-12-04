@@ -323,7 +323,9 @@ in
               # Current launchctl prints enabled/disabled; older releases print
               # the disabled flag itself, so "false" also means enabled.
               if [[ "$overrides" == *"\"$label\" => enabled"* || "$overrides" == *"\"$label\" => false"* ]]; then
-                echo "Tern migration required: $domain/$label is enabled to load at login (a background item registered by Tern.app). Turn Tern off in System Settings > General > Login Items & Extensions > Allow in the Background, or run: launchctl disable $domain/$label. No job was changed." >&2
+                sudo=""
+                [[ "$domain" == system ]] && sudo="sudo "
+                echo "Tern migration required: $domain/$label is enabled to load at login (a background item registered by Tern.app). Turn Tern off in System Settings > General > Login Items & Extensions > Allow in the Background, or run: ''${sudo}launchctl disable $domain/$label. No job was changed." >&2
                 exit 1
               fi
             done
