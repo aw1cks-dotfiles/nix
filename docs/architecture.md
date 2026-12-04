@@ -324,7 +324,7 @@ For a deliberate external install, set `modules.tern.package = null` and an
 absolute `modules.tern.executable`; that remains separate from the packaged default.
 
 
-Use `tern`, **Tern Managed.app** on Darwin, or **Tern Managed** on Linux.
+Use `tern`, or the **Tern** application that Home Manager installs on Darwin and Linux.
 The Home Manager profile gives its managed `tern` launcher higher priority than
 the package's raw CLI; there is no separate `tern-managed` command. It sets
 `TERN_CONFIG_DIR` and `TERN_DAEMON_SOCKET`, then executes the selected backend by
@@ -334,6 +334,11 @@ CLI/GUI clients on the same daemon, including custom paths. Do not point
 Linux's application/file/URL desktop IDs also route through this launcher.
 Launching the raw upstream application directly does not inherit custom managed
 environment settings.
+On Darwin the package's raw `Tern.app` is not installed into the profile; the
+**Tern.app** Home Manager copies to `~/Applications/Home Manager Apps` is the
+managed launcher. The raw application moves the session daemon onto its own
+executable path, outside the managed launchd job, and registers its bundled
+agents as login items.
 The default config directory is `~/Library/Application Support/Tern` on Darwin
 and `$XDG_CONFIG_HOME/tern` on Linux. Setting `TERN_CONFIG_DIR` also places Tern's
 application state there; it is not a read-only configuration directory.

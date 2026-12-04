@@ -66,18 +66,23 @@ in
         exec ${lib.escapeShellArg cfg.executable} "$@"
       '';
       macLauncher = pkgs.runCommand "tern-managed-app" { } ''
-        mkdir -p "$out/Tern Managed.app/Contents/MacOS"
+        app="$out/Applications/Tern.app/Contents"
+        mkdir -p "$app/MacOS"
         cp ${pkgs.writeText "tern-managed-info.plist" ''
           <?xml version="1.0" encoding="UTF-8"?>
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
           <plist version="1.0"><dict>
           <key>CFBundleIdentifier</key><string>org.nixos.tern-managed</string>
-          <key>CFBundleName</key><string>Tern Managed</string>
+          <key>CFBundleName</key><string>Tern</string>
           <key>CFBundleExecutable</key><string>tern</string>
           <key>CFBundlePackageType</key><string>APPL</string>
+          ${lib.optionalString (cfg.package != null) "<key>CFBundleIconFile</key><string>tern</string>"}
           </dict></plist>
-        ''} "$out/Tern Managed.app/Contents/Info.plist"
-        cp ${launcher}/bin/tern "$out/Tern Managed.app/Contents/MacOS/tern"
+        ''} "$app/Info.plist"
+        cp ${launcher}/bin/tern "$app/MacOS/tern"
+        ${lib.optionalString (cfg.package != null) ''
+          install -Dm444 ${cfg.package}/Applications/Tern.app/Contents/Resources/tern.icns "$app/Resources/tern.icns"
+        ''}
       '';
     in
     {
@@ -234,7 +239,15 @@ in
           }
         ];
         # Shadow the package's raw CLI without recursively resolving it on PATH.
-        home.packages = [ (lib.hiPrio launcher) ] ++ lib.optional (cfg.package != null) cfg.package;
+        # On Darwin only the managed launcher app is installed, as Tern.app: Home
+        # Manager's app copy would otherwise also expose the raw Tern.app, whose GUI
+        # renews the daemon onto its own path (outside launchd) and registers its
+        # bundled agents as login items. The launcher runs the package by store path.
+        home.packages = [
+          (lib.hiPrio launcher)
+        ]
+        ++ lib.optional (cfg.package != null && !isDarwin) cfg.package
+        ++ lib.optional isDarwin macLauncher;
         # New services must read the merged preferences, not the previous
         # generation's settings. Keep startup after both file linking and merge.
         home.activation.ternSettings =
@@ -248,12 +261,9 @@ in
             '';
         # Native curses tools look here without a Nix profile or TERMINFO override.
         home.file.".terminfo/${terminfoBucket}/xterm-kitty".source = terminfo;
-        home.file."Applications/Tern Managed.app" = lib.mkIf isDarwin {
-          source = "${macLauncher}/Tern Managed.app";
-        };
         xdg.desktopEntries = lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
           "${desktop.applicationId}" = {
-            name = "Tern Managed";
+            name = "Tern";
             genericName = "Terminal";
             exec = "${launcher}/bin/tern %F";
             icon = desktop.applicationId;
@@ -268,7 +278,7 @@ in
             };
           };
           "${desktop.applicationId}.url" = {
-            name = "Tern Managed";
+            name = "Tern";
             exec = "${launcher}/bin/tern --open-url %u";
             icon = desktop.applicationId;
             noDisplay = true;
@@ -276,7 +286,7 @@ in
             settings.StartupWMClass = desktop.applicationId;
           };
           "${desktop.applicationId}.open" = {
-            name = "Tern Managed";
+            name = "Tern";
             exec = "${launcher}/bin/tern --open-file %f";
             icon = desktop.applicationId;
             noDisplay = true;
