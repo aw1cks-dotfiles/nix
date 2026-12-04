@@ -301,20 +301,29 @@ in
       # Read-only migration guard: fail before links/units change, never unload a
       # native/installer supervisor or kill its processes. A loaded idle job can
       # also race a newly managed service, so check registration, not just PID.
+      # Darwin also rejects an enabled launchd override: Tern.app registers its
+      # bundled agents as background items, which launchd loads again at login.
       home.activation.checkTernSupervisors = lib.hm.dag.entryBefore [ "writeBoundary" ] ''
         ${lib.optionalString isDarwin ''
-          for label in ${
-            lib.escapeShellArgs (
-              lib.optionals cfg.daemon.enable [
-                "so.stencil.tern.daemon"
-                "so.stencil.tern.login"
-              ]
-              ++ lib.optional cfg.remote.enable "so.stencil.tern.remote"
-            )
-          }; do
-            for domain in "gui/$UID" "user/$UID" system; do
+          for domain in "gui/$UID" "user/$UID" system; do
+            overrides=$(/bin/launchctl print-disabled "$domain" 2>/dev/null) || overrides=""
+            for label in ${
+              lib.escapeShellArgs (
+                lib.optionals cfg.daemon.enable [
+                  "so.stencil.tern.daemon"
+                  "so.stencil.tern.login"
+                ]
+                ++ lib.optional cfg.remote.enable "so.stencil.tern.remote"
+              )
+            }; do
               if /bin/launchctl print "$domain/$label" >/dev/null 2>&1; then
                 echo "Tern migration required: $domain/$label is loaded. Preserve/close sessions and explicitly retire the native/installer supervisor before enabling services.tern; no job was stopped." >&2
+                exit 1
+              fi
+              # Current launchctl prints enabled/disabled; older releases print
+              # the disabled flag itself, so "false" also means enabled.
+              if [[ "$overrides" == *"\"$label\" => enabled"* || "$overrides" == *"\"$label\" => false"* ]]; then
+                echo "Tern migration required: $domain/$label is enabled to load at login (a background item registered by Tern.app). Turn Tern off in System Settings > General > Login Items & Extensions > Allow in the Background, or run: launchctl disable $domain/$label. No job was changed." >&2
                 exit 1
               fi
             done

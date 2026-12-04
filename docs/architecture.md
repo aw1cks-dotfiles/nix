@@ -624,7 +624,11 @@ cannot be inspected, including an unreachable user manager. Custom third-party
 supervisor names must be retired manually too.
 
 Darwin's old labels are `so.stencil.tern.daemon`, `so.stencil.tern.login` and
-`so.stencil.tern.remote`. Linux checks `tern-daemon.service` and
+`so.stencil.tern.remote`. Darwin activation also fails while `launchctl
+print-disabled` lists one of them as enabled: Tern.app registers them as
+background items, and launchd loads them again at the next login. Turn Tern off
+under System Settings › General › Login Items & Extensions › Allow in the
+Background, or `launchctl disable` the reported label. Linux checks `tern-daemon.service` and
 `tern-remote.service`. Managed labels are
 `org.nix-community.home.tern-{daemon,remote}-managed` on Darwin and
 `tern-{daemon,remote}-managed.service` on Linux.
