@@ -38,6 +38,7 @@
         asd-ste100-skill.follows = "asd-ste100-skill";
         crds-catalog.follows = "crds-catalog";
         disko.follows = "disko";
+        estus.follows = "estus";
         flake-file.follows = "flake-file";
         flake-parts.follows = "flake-parts";
         home-manager.follows = "home-manager";
@@ -68,6 +69,7 @@
       url = "github:nix-community/disko";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    estus.url = "github:aw1cks/estus/e283e0472476b92fd91af194f195b90bf162aa2d";
     flake-file.url = "github:denful/flake-file";
     flake-parts = {
       url = "github:hercules-ci/flake-parts";

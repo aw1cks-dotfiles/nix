@@ -6,6 +6,7 @@
 }:
 let
   fixtureInputs = inputs // {
+    estus = ./_skills-fixtures/estus;
     intel-performance-skills = ./_skills-fixtures/intel;
     low-level-dev-skills = ./_skills-fixtures/lowlevel;
     rewrite-rs-skills = ./_skills-fixtures/rewrite;
@@ -88,6 +89,7 @@ let
   layered = home [ { modules.ai.skills.select = [ "-lowlevel/cmake" ]; } ];
   cleared = home [ { modules.ai.skills.select = lib.mkForce [ ]; } ];
   defaultHome = home [ ];
+  estusHome = home [ { programs.estus.enable = true; } ];
   conflictingExtras = home [
     { modules.ai.skills.extra."external/cpp-coroutines" = replacement; }
     { modules.ai.skills.extra."external/cpp-coroutines" = ./_skills-fixtures/intel/skills/fixture; }
@@ -98,6 +100,9 @@ let
   ];
   checks = [
     (require "helper selection is opt-in" (names { } == [ ]))
+    (require "estus skills are discovered under their own namespace" (
+      names { select = [ "estus/*" ]; } == [ "estus/estus-sre" ]
+    ))
     (require "missing reviewed skill fails rather than shrinking defaults" (
       fails (builtins.attrNames missingSkills.catalog)
     ))
@@ -213,6 +218,7 @@ let
   ];
   assembled = skills.build {
     select = [
+      "estus/*"
       "intel/*"
       "lowlevel/cmake"
       "rewrite/*"
@@ -246,7 +252,7 @@ pkgs.runCommand "agent-skills-checks" { } ''
   import tempfile
 
   assembled = Path("${assembled}")
-  assert sorted(path.name for path in assembled.iterdir()) == ["asd-ste100", "cargo-fuzz", "cmake", "fixture", "rust-ffi"]
+  assert sorted(path.name for path in assembled.iterdir()) == ["asd-ste100", "cargo-fuzz", "cmake", "estus-sre", "fixture", "rust-ffi"]
   ste100 = assembled / "asd-ste100"
   assert sorted(path.name for path in ste100.iterdir()) == ["LICENSE", "SKILL.md", "references"]
   assert (ste100 / "references/rules.md").read_text() == "retained reference\n"
@@ -262,7 +268,11 @@ pkgs.runCommand "agent-skills-checks" { } ''
           Path("${./_skills-fixtures/lowlevel}") / notice
       ).read_bytes()
 
-  for skill, source in [("rust-ffi", "${./_skills-fixtures/rewrite}"), ("cargo-fuzz", "${./_skills-fixtures/trailofbits}")]:
+  for skill, source in [
+      ("estus-sre", "${./_skills-fixtures/estus}"),
+      ("rust-ffi", "${./_skills-fixtures/rewrite}"),
+      ("cargo-fuzz", "${./_skills-fixtures/trailofbits}"),
+  ]:
       assert (assembled / skill / ".upstream-license/LICENSE").read_bytes() == (
           Path(source) / "LICENSE"
       ).read_bytes()
@@ -276,8 +286,12 @@ pkgs.runCommand "agent-skills-checks" { } ''
   baseline = sorted(path.name for path in Path("${defaultHome.config.modules.ai.skillsSource}").iterdir())
   layered = sorted(path.name for path in Path("${layered.config.modules.ai.skillsSource}").iterdir())
   assert "cmake" in baseline
+  assert "estus-sre" not in baseline
   assert layered == [name for name in baseline if name != "cmake"]
   assert list(Path("${cleared.config.modules.ai.skillsSource}").iterdir()) == []
+  # Enabling Estus selects its skill alongside the unchanged defaults.
+  with_estus = sorted(path.name for path in Path("${estusHome.config.modules.ai.skillsSource}").iterdir())
+  assert with_estus == sorted(baseline + ["estus-sre"])
 
   builders = json.loads(${builtins.toJSON (builtins.toJSON invalidBuilders)})
   with tempfile.TemporaryDirectory() as temporary:
