@@ -11,6 +11,11 @@
     inputs.nixpkgs.follows = lib.mkDefault "nixpkgs";
   };
 
+  asd-ste100-skill = {
+    url = lib.mkDefault "github:danyuchn/asd-ste100-skill";
+    flake = false;
+  };
+
   crds-catalog = {
     url = lib.mkDefault "github:datreeio/CRDs-catalog";
     flake = false;
