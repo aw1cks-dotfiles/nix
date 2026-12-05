@@ -62,28 +62,38 @@ let
         throw "Missing reviewed agent skill '${namespace}/${path}/SKILL.md'."
     ) paths;
   # A repository-root skill has no source directory basename to derive its ID
-  # from; its own LICENSE ships inside the copied directory.
+  # from, and the root also holds repository files that are not part of the
+  # skill. Copy only the reviewed top-level entries; LICENSE is one of them.
   rootSkill =
-    id: root:
-    if builtins.pathExists (root + "/SKILL.md") then
+    id: root: allowed:
+    let
+      prefix = "${toString root}/";
+      missing = lib.filter (entry: !builtins.pathExists (root + "/${entry}")) allowed;
+    in
+    if missing != [ ] then
+      throw "Missing reviewed agent skill entries for '${id}': ${lib.concatStringsSep ", " missing}."
+    else
       [
         {
           name = checkedId id;
           value = {
-            source = root;
+            source = builtins.path {
+              path = root;
+              name = basename id;
+              filter =
+                path: _: builtins.elem (builtins.head (lib.splitString "/" (lib.removePrefix prefix path))) allowed;
+            };
             license = null;
           };
         }
-      ]
-    else
-      throw "Missing reviewed agent skill '${id}/SKILL.md'.";
+      ];
   entries =
     discover "builtin" null ./files/agents/skills
     ++ discover "intel" (notices intelRoot) (intelRoot + "/skills")
     ++ curated "lowlevel" lowlevelRoot (map (path: "skills/${path}") policy.lowlevel)
     ++ curated "rewrite" rewriteRoot policy.rewrite
     ++ curated "trailofbits" trailofbitsRoot policy.trailofbits
-    ++ rootSkill "ste100/asd-ste100" ste100Root;
+    ++ rootSkill "ste100/asd-ste100" ste100Root policy.ste100;
   catalog = builtins.foldl' (
     acc: entry:
     if builtins.hasAttr entry.name acc then

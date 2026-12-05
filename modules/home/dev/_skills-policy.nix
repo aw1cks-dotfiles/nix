@@ -118,4 +118,12 @@
     "plugins/testing-handbook-skills/skills/aflpp"
     "plugins/testing-handbook-skills/skills/cargo-fuzz"
   ];
+  # Top-level entries of a repository-root skill; README and plugin metadata stay out.
+  ste100 = [
+    "SKILL.md"
+    "LICENSE"
+    "examples"
+    "references"
+    "scripts"
+  ];
 }
