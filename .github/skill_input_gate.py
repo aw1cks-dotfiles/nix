@@ -56,7 +56,12 @@ def _locked_inputs(lock: dict, sources: dict, names: list[str]) -> dict:
         raise ValueError("Lock root must contain an inputs mapping")
     result = {}
     for name in names:
-        node_id = inputs.get(name)
+        # No root entry means the input is absent on this side; evaluate()
+        # treats contents appearing or disappearing as a change.
+        if name not in inputs:
+            result[name] = None
+            continue
+        node_id = inputs[name]
         # Only direct root inputs are supported. Follows paths and a same-named
         # decoy node must never redirect validation away from the real input.
         if not isinstance(node_id, str) or not node_id:
@@ -128,11 +133,13 @@ def evaluate(
 ) -> dict:
     """Return approval, sorted content changes, and authorized current approvers.
 
-    Malformed policy inputs raise ValueError, even without content drift or with
-    an approving review. Callers must treat errors as a closed gate. Review IDs
-    determine decision order, independently of pagination or timestamp ties.
-    COMMENTED/PENDING reviews do not revoke a decision; dismissal and requests
-    for changes do. The caller must exclude the pull request author.
+    A guarded input absent from one lock is an addition or removal; its change
+    record holds None for that side. Malformed policy inputs raise ValueError,
+    even without content drift or with an approving review. Callers must treat
+    errors as a closed gate. Review IDs determine decision order, independently
+    of pagination or timestamp ties. COMMENTED/PENDING reviews do not revoke a
+    decision; dismissal and requests for changes do. The caller must exclude
+    the pull request author.
     """
     names = _sources(sources)
     if not _sha(head_sha):
@@ -142,7 +149,7 @@ def evaluate(
     changes = [
         {"name": name, "before": before[name], "after": after[name]}
         for name in names
-        if before[name]["narHash"] != after[name]["narHash"]
+        if (before[name] or {}).get("narHash") != (after[name] or {}).get("narHash")
     ]
     approvers = _approvers(reviews, permissions, head_sha)
     return {"approved": not changes or bool(approvers), "changes": changes, "approvers": approvers}

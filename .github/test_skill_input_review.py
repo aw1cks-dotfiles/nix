@@ -19,6 +19,7 @@ HEAD = "a" * 40
 BASE = "b" * 40
 NEXT = "c" * 40
 SOURCES = {"skill": {"owner": "upstream", "repo": "skills"}}
+FRESH = {"owner": "newcomer", "repo": "skill"}
 
 
 def approval(login="maintainer", kind="User", identifier=1):
@@ -41,6 +42,7 @@ class State(REVIEW.GitHub):
                 "root": {"inputs": {"skill": "alias"}},
                 "alias": {"locked": {"type": "github", **SOURCES["skill"],
                                      "rev": sha, "narHash": "sha256-" + base64.b64encode(byte * 32).decode()}}}}
+        self.head_sources = deepcopy(SOURCES)
         self.reviews = []
         self.comments = []
         self.statuses = []
@@ -57,6 +59,10 @@ class State(REVIEW.GitHub):
             lock = self.locks[query["ref"][0]]
             return {"type": "file", "encoding": "base64",
                     "content": base64.b64encode(json.dumps(lock).encode()).decode()}
+        if suffix == "contents/.github/skill-inputs.json":
+            assert query["ref"][0] == self.current["head"]["sha"]
+            return {"type": "file", "encoding": "base64",
+                    "content": base64.b64encode(json.dumps(self.head_sources).encode()).decode()}
         if suffix == f"commits/{HEAD}/pulls":
             return [{"number": 17}]
         if suffix == "pulls/17/commits":
@@ -218,6 +224,43 @@ def test_reverted_drift_removes_only_owned_review_comments(state, tmp_path):
     state.locks[HEAD] = deepcopy(state.locks[BASE])
     assert report(state, tmp_path) == "success"
     assert state.comments == preserved
+
+
+def add_fresh_source(state):
+    state.locks[HEAD] = deepcopy(state.locks[BASE])
+    state.head_sources["fresh"] = FRESH
+    state.locks[HEAD]["nodes"]["root"]["inputs"]["fresh"] = "fresh"
+    state.locks[HEAD]["nodes"]["fresh"] = {"locked": {
+        "type": "github", **FRESH, "rev": NEXT,
+        "narHash": "sha256-" + base64.b64encode(b"c" * 32).decode()}}
+
+
+def test_source_added_by_pull_request_needs_review_of_its_first_import(state, tmp_path):
+    # The trusted list does not know the source yet; the PR head's list does.
+    add_fresh_source(state)
+    assert report(state, tmp_path) == "pending"
+    assert f"https://github.com/newcomer/skill/tree/{NEXT}" in state.comments[0]["body"]
+    assert f"absent → `{NEXT[:7]}`" in state.comments[0]["body"]
+    state.reviews = [approval()]
+    assert report(state, tmp_path) == "success"
+
+
+def test_gate_sees_source_added_by_pull_request(state, tmp_path, monkeypatch):
+    output = tmp_path / "output"
+    monkeypatch.setenv("GITHUB_OUTPUT", str(output))
+    add_fresh_source(state)
+    REVIEW.gate(state, {"pull_request": state.current}, "pull_request")
+    assert output.read_text().splitlines()[-1] == "approved=false"
+
+
+def test_pull_request_cannot_redirect_a_trusted_source(state, tmp_path):
+    hostile = {"owner": "attacker", "repo": "skills"}
+    state.head_sources = {"skill": hostile}
+    state.locks[HEAD]["nodes"]["alias"]["locked"].update(hostile)
+    state.reviews = [approval()]
+    with pytest.raises(ValueError):
+        report(state, tmp_path)
+    assert state.statuses[-1][1]["state"] == "error"
 
 
 def relay(state, candidates):

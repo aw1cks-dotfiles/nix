@@ -121,19 +121,18 @@ class GitHub:
             raise ReviewError("Pull request author is missing")
         return pull
 
-    def lock(self, sha):
-        contents = object_value(self.request(self.path("contents/flake.lock?" + urlencode({"ref": sha_value(sha)}))), "lock contents")
+    def json_file(self, path, sha):
+        contents = object_value(self.request(self.path(f"contents/{path}?" + urlencode({"ref": sha_value(sha)}))), f"{path} contents")
         if contents.get("type") != "file" or contents.get("encoding") != "base64":
-            raise ReviewError("flake.lock must be a base64-encoded regular file")
+            raise ReviewError(f"{path} must be a base64-encoded regular file")
         encoded = contents["content"]
         if not isinstance(encoded, str):
-            raise ReviewError("Malformed lock file content")
+            raise ReviewError(f"Malformed {path} content")
         raw = base64.b64decode("".join(encoded.split()), validate=True)
-        return object_value(json.loads(raw), "flake.lock")
+        return object_value(json.loads(raw), path)
 
 
-def load_sources():
-    sources = read_json(Path(__file__).with_name("skill-inputs.json"))
+def validate_sources(sources):
     if not sources:
         raise ReviewError("Skill source allowlist is empty")
     for name, source in sources.items():
@@ -146,9 +145,21 @@ def load_sources():
     return sources
 
 
+def load_sources():
+    return validate_sources(read_json(Path(__file__).with_name("skill-inputs.json")))
+
+
+def pull_sources(api, pull, trusted):
+    # A PR that adds a skill source lists it in its own skill-inputs.json, so
+    # its first import is reviewed too. Trusted identities win for every name
+    # they already guard, so a PR cannot redirect an existing source.
+    proposed = validate_sources(api.json_file(".github/skill-inputs.json", pull["head"]["sha"]))
+    return {**proposed, **trusted}
+
+
 def evaluate_pull(api, pull, sources):
-    base = api.lock(pull["base"]["sha"])
-    head = api.lock(pull["head"]["sha"])
+    base = api.json_file("flake.lock", pull["base"]["sha"])
+    head = api.json_file("flake.lock", pull["head"]["sha"])
     reviews = []
     permissions = {}
     author = pull["user"]["login"].lower()
@@ -189,7 +200,7 @@ def gate(api, event, event_name):
     pull = api.pull(number_value(event_pull["number"]))
     if pull["state"] != "open" or pull["base"].get("ref") != "main" or sha_value(event_pull["head"]["sha"]) != sha_value(pull["head"]["sha"]):
         raise ReviewError("Stale, closed, or non-main pull request event; builds are not authorized")
-    result = evaluate_pull(api, pull, load_sources())
+    result = evaluate_pull(api, pull, pull_sources(api, pull, load_sources()))
     if not same_snapshot(pull, api.pull(pull["number"])):
         raise ReviewError("Pull request changed during evaluation; builds are not authorized")
     write_output(result["approved"])
@@ -263,8 +274,9 @@ def upstream_diffs(changes, sources, patch_path=PATCH_PATH):
             name = change["name"]
             source = sources[name]
             before, after = change["before"], change["after"]
+            present = [locked for locked in (before, after) if locked is not None]
             # Independently enforce the allowlist before invoking a subprocess.
-            for locked in (before, after):
+            for locked in present:
                 if locked["owner"] != source["owner"] or locked["repo"] != source["repo"]:
                     raise ReviewError("Diff source is not allowlisted")
                 sha_value(locked["rev"])
@@ -272,14 +284,19 @@ def upstream_diffs(changes, sources, patch_path=PATCH_PATH):
             directory.mkdir()
             run_git(directory, environment, "init", "--bare", "--template=")
             remote = f"https://github.com/{source['owner']}/{source['repo']}.git"
-            for revision in dict.fromkeys((before["rev"], after["rev"])):
+            for revision in dict.fromkeys(locked["rev"] for locked in present):
                 run_git(directory, environment, "fetch", "--no-tags", "--no-recurse-submodules", "--depth=1", remote, revision)
                 resolved = run_git(directory, environment, "rev-parse", "--verify", revision + "^{commit}").decode("ascii").strip()
                 if resolved.lower() != revision.lower():
                     raise ReviewError("Fetched source commit does not match pinned revision")
+            # An absent side is the empty tree, so additions and removals list every file.
+            trees = [locked["rev"] + "^{tree}" if locked else
+                     run_git(directory, environment, "hash-object", "-w", "-t", "tree", os.devnull).decode("ascii").strip()
+                     for locked in (before, after)]
             # Explicit two-tree comparison, never GitHub's merge-base compare patch.
-            diff_args = ("--no-ext-diff", "--no-textconv", "--no-renames", before["rev"] + "^{tree}", after["rev"] + "^{tree}", "--")
-            artifact.write(f"\n# {name}: {before['rev']} -> {after['rev']}\n".encode("ascii"))
+            diff_args = ("--no-ext-diff", "--no-textconv", "--no-renames", *trees, "--")
+            labels = [locked["rev"] if locked else "absent" for locked in (before, after)]
+            artifact.write(f"\n# {name}: {labels[0]} -> {labels[1]}\n".encode("ascii"))
             artifact.flush()
             run_git(directory, environment, "diff", "--binary", "--full-index", *diff_args, stdout=artifact)
 
@@ -300,8 +317,12 @@ def comment_body(pull, result, run_url):
     rows = ["| Skill input | Upstream diff |", "| --- | --- |"]
     for change in result["changes"]:
         before, after = change["before"], change["after"]
-        compare = f"https://github.com/{quote(after['owner'], safe='')}/{quote(after['repo'], safe='')}/compare/{before['rev']}..{after['rev']}"
-        rows.append(f"| {safe_text(change['name'])} | [`{before['rev'][:7]}` → `{after['rev'][:7]}`]({compare}) |")
+        present = after or before
+        repository = f"https://github.com/{quote(present['owner'], safe='')}/{quote(present['repo'], safe='')}"
+        # Additions and removals have no compare range; link the tree that exists.
+        link = f"{repository}/compare/{before['rev']}..{after['rev']}" if before and after else f"{repository}/tree/{present['rev']}"
+        labels = [f"`{locked['rev'][:7]}`" if locked else "absent" for locked in (before, after)]
+        rows.append(f"| {safe_text(change['name'])} | [{labels[0]} → {labels[1]}]({link}) |")
     body = "\n\n".join([MARKER, "## Skill input review", state, "\n".join(rows),
                          f"[Full patch artifact]({run_url}#artifacts) · exact pinned-tree diff."])
     if len(body) > 60000:
@@ -365,8 +386,8 @@ def report_pull(api, number, sources, run_url, patch_path):
             raise ReviewError("Skill review only authorizes pull requests targeting main")
         # Clear earlier success before any fallible policy/diff processing.
         publish_status(api, number, pull, "pending", "Evaluating current skill input review.", run_url)
-        if sources is None:
-            sources = load_sources()
+        trusted = load_sources() if sources is None else sources
+        sources = pull_sources(api, pull, trusted)
         result = evaluate_pull(api, pull, sources)
         if result["changes"]:
             upstream_diffs(result["changes"], sources, patch_path)

@@ -533,6 +533,8 @@ nix build .#checks.aarch64-darwin.agent-omp-skills
 These checks cover assembly contracts and known example defects, not the safety or correctness of every upstream instruction.
 CI compares all guarded skill inputs' locked `narHash` values against the target branch's `flake.lock`.
 The protected target branch is the approved baseline; `.github/skill-inputs.json` inventories the guarded sources, not approved hashes.
+The reporter guards the default branch's inventory plus any sources the PR head's inventory adds; the default branch's owner/repo wins for names it already lists, so a PR cannot redirect an existing source.
+A PR that adds a skill source must list it in the inventory. A guarded input absent from one side's lock is an addition or removal: it needs the same approval, and its artifact diffs the present tree against the empty tree.
 Unchanged contents allow ordinary maintenance to proceed without review or a PR comment, even if revisions change. If changes are reverted, the reporter removes its previous review comments.
 Changed contents leave the required `skill-input-review` commit status pending and skip host builds before Nix installation.
 For changed contents, the trusted default-branch reporter maintains one concise PR comment with approval guidance, upstream two-SHA diff links, and a link to the Actions artifact containing the complete exact two-tree upstream diff.

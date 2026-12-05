@@ -123,9 +123,32 @@ def test_change_records_and_approvers_are_sorted_and_inputs_are_not_mutated(poli
 
 
 @pytest.mark.parametrize("side", ["base_lock", "head_lock"])
+def test_input_absent_from_one_lock_requires_review(policy, side):
+    # A first import (absent from base) and a removal (absent from head) both
+    # change installed contents.
+    name = INPUTS[0]
+    present = locked(policy, name, "head_lock" if side == "base_lock" else "base_lock")
+    del policy[side]["nodes"]["entry"]["inputs"][name]
+    if side == "base_lock":
+        change = {"name": name, "before": None, "after": present}
+    else:
+        change = {"name": name, "before": present, "after": None}
+    assert evaluate(**policy) == {"approved": False, "changes": [change], "approvers": []}
+    policy["reviews"] = [review()]
+    policy["permissions"] = {"maintainer": "write"}
+    assert evaluate(**policy)["approved"] is True
+
+
+def test_input_absent_from_both_locks_is_unchanged(policy):
+    for side in ("base_lock", "head_lock"):
+        del policy[side]["nodes"]["entry"]["inputs"][INPUTS[0]]
+    assert evaluate(**policy) == {"approved": True, "changes": [], "approvers": []}
+
+
+@pytest.mark.parametrize("side", ["base_lock", "head_lock"])
 @pytest.mark.parametrize("name", INPUTS)
 @pytest.mark.parametrize("problem", [
-    "missing_input", "missing_node", "missing_locked", "follows", "node_alias",
+    "missing_node", "missing_locked", "follows", "node_alias",
     "wrong_owner", "wrong_repo", "wrong_type", "missing_owner", "missing_repo",
     "missing_rev", "missing_hash",
 ])
