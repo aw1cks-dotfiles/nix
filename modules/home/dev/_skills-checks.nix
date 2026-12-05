@@ -20,6 +20,11 @@ let
     ];
     rewrite = [ "skills/misc/rust-ffi" ];
     trailofbits = [ "plugins/testing-handbook-skills/skills/cargo-fuzz" ];
+    ste100 = [
+      "SKILL.md"
+      "LICENSE"
+      "references"
+    ];
   };
   skills = import ./_skills.nix {
     inputs = fixtureInputs;
@@ -44,6 +49,16 @@ let
   names = args: builtins.attrNames (skills.resolve args);
   fails = value: !(builtins.tryEval (builtins.deepSeq value true)).success;
   require = label: condition: if condition then true else throw "agent-skills check failed: ${label}";
+  missingRootEntry = import ./_skills.nix {
+    inputs = fixtureInputs;
+    inherit lib pkgs;
+    sourcePolicy = fixturePolicy // {
+      ste100 = [
+        "SKILL.md"
+        "examples"
+      ];
+    };
+  };
 
   # Evaluate the actual public module, including its normal list/path merge types.
   home =
@@ -99,6 +114,9 @@ let
     ))
     (require "repository-root skill takes its fixed ID, not the source basename" (
       names { select = [ "ste100/*" ]; } == [ "ste100/asd-ste100" ]
+    ))
+    (require "missing reviewed root-skill entry fails rather than shrinking the skill" (
+      fails (builtins.attrNames missingRootEntry.catalog)
     ))
     (require "replacement excludes obsolete lowlevel FFI selector" (
       fails (names {
@@ -230,8 +248,9 @@ pkgs.runCommand "agent-skills-checks" { } ''
   assembled = Path("${assembled}")
   assert sorted(path.name for path in assembled.iterdir()) == ["asd-ste100", "cargo-fuzz", "cmake", "fixture", "rust-ffi"]
   ste100 = assembled / "asd-ste100"
+  assert sorted(path.name for path in ste100.iterdir()) == ["LICENSE", "SKILL.md", "references"]
+  assert (ste100 / "references/rules.md").read_text() == "retained reference\n"
   assert (ste100 / "LICENSE").read_bytes() == Path("${./_skills-fixtures/ste100/LICENSE}").read_bytes()
-  assert not (ste100 / ".upstream-license").exists()
   fixture = assembled / "fixture"
   assert (fixture / "references/note.txt").read_text() == "retained reference\n"
   assert os.access(fixture / "scripts/probe", os.X_OK)

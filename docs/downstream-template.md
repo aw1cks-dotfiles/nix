@@ -134,7 +134,7 @@ Other harnesses can consume the same `skillsSource` output independently.
 The default selection includes bundled skills and the curated collections from five public non-flake inputs.
 The library records their revisions and content hashes in its own `flake.lock` and exports those exact revisions as downstream input URL defaults:
 
-- `asd-ste100-skill`: [Simplified Technical English rewrite skill](https://github.com/danyuchn/asd-ste100-skill), a single repository-root skill exposed as `ste100/asd-ste100`
+- `asd-ste100-skill`: [Simplified Technical English rewrite skill](https://github.com/danyuchn/asd-ste100-skill), a single repository-root skill exposed as `ste100/asd-ste100`; only the reviewed top-level entries in `_skills-policy.nix` are installed, so its README and plugin metadata are not
 - `intel-performance-skills`: [Intel performance skills](https://github.com/intel/intel-performance-skills), exposed as `intel/<name>`; retained rather than also importing duplicate copies from Intel's broader hub
 - `low-level-dev-skills`: [low-level development skills](https://github.com/mohitmishra786/low-level-dev-skills), exposed as `lowlevel/<name>`
 - `rewrite-rs-skills`: [Rust engineering skills](https://github.com/rewrite-rs/skills), exposed as `rewrite/<name>`
