@@ -518,6 +518,9 @@ It also checks that disabling OMP does not inject its discovery path or configur
 The check invokes `omp skill list <project> --json`, which uses the same skill discovery as a session; it does not merely inspect registry installation metadata.
 No check activates the user's real home.
 
+`checks.<system>.agent-omp-mcp` builds OMP's generated `mcp.json` from the shared AI module with Estus enabled against a stub package.
+It checks that stdio servers keep `type = "stdio"` with no null URL, that file-backed `env` values become a wrapper rather than JSON objects, that disabled servers stay disabled, that `{env:NAME}` headers become `${NAME}`, and that the Estus request timeout follows its configured limits unless set explicitly.
+
 On Linux, `checks.<system>.agent-skills-patches` compiles examples extracted from the assembled upstream skills.
 AddressSanitizer/leak checks exercise coroutine move construction, assignment, self-move, empty handles, and exception lifetime.
 A userspace executable uses actual liburing header helpers to exercise distinct provided-buffer slots, publication, wraparound, and multishot SQE buffer selection without kernel calls.
@@ -527,7 +530,8 @@ The liburing/ASAN check is not registered on Darwin.
 ```bash
 nix build .#checks.x86_64-linux.agent-skills \
   .#checks.x86_64-linux.agent-skills-patches
-nix build .#checks.aarch64-darwin.agent-omp-skills
+nix build .#checks.aarch64-darwin.agent-omp-skills \
+  .#checks.aarch64-darwin.agent-omp-mcp
 ```
 
 These checks cover assembly contracts and known example defects, not the safety or correctness of every upstream instruction.

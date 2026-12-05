@@ -43,6 +43,7 @@ let
       ]
     else
       lib.concatMap (name: discover namespace license (root + "/${name}")) (directories root);
+  estusRoot = inputs.estus.outPath or inputs.estus;
   intelRoot = inputs.intel-performance-skills.outPath or inputs.intel-performance-skills;
   lowlevelRoot = inputs.low-level-dev-skills.outPath or inputs.low-level-dev-skills;
   rewriteRoot = inputs.rewrite-rs-skills.outPath or inputs.rewrite-rs-skills;
@@ -89,6 +90,7 @@ let
       ];
   entries =
     discover "builtin" null ./files/agents/skills
+    ++ discover "estus" (notices estusRoot) (estusRoot + "/skills")
     ++ discover "intel" (notices intelRoot) (intelRoot + "/skills")
     ++ curated "lowlevel" lowlevelRoot (map (path: "skills/${path}") policy.lowlevel)
     ++ curated "rewrite" rewriteRoot policy.rewrite

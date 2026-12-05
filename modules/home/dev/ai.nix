@@ -68,8 +68,33 @@
         xdg = config.xdg;
         inherit configRelative;
       };
+      # OMP's MCP request timeout defaults to 30s, below Estus's default
+      # operation deadline. Cover the longest operation Estus allows plus
+      # connection setup, unless the server entry sets its own `timeout`.
+      estusLimits = config.programs.estus.settings.limits or { };
+      estusTimeoutMs =
+        ((estusLimits.max_timeout_secs or 600) + (estusLimits.connect_timeout_secs or 10) + 30) * 1000;
+      # Normalise servers as Home Manager's own clients do: drop unset fields,
+      # resolve enabled/disabled, wrap file-backed env values, and add `type`.
+      ompMcpServers = lib.mapAttrs (
+        name: server:
+        lib.hm.mcp.transformMcpServer {
+          inherit server;
+          extraTransforms = [
+            (lib.hm.mcp.wrapEnvFilesCommand { inherit pkgs name; })
+            lib.hm.mcp.addType
+          ];
+        }
+        // lib.optionalAttrs (name == "estus" && config.programs.estus.enable && !(server ? timeout)) {
+          timeout = estusTimeoutMs;
+        }
+      ) (if config.programs.mcp.enable then config.programs.mcp.servers else { });
     in
     {
+      # Defines `programs.estus`; inert unless enabled. When enabled, it
+      # registers Estus in `programs.mcp.servers` and selects its skills below.
+      imports = [ inputs.estus.homeModules.default ];
+
       options.modules.ai = {
         models = lib.mkOption {
           type = lib.types.submodule {
@@ -497,7 +522,8 @@
             message = "OMP XDG configHome must be strictly inside home and outside ~/.omp.";
           }
         ];
-        modules.ai.skills.select = skills.defaultSelect;
+        modules.ai.skills.select =
+          skills.defaultSelect ++ lib.optional config.programs.estus.enable "estus/*";
         modules.ai.skillsSource = skills.build cfg.skills;
 
         home.packages = [
@@ -551,9 +577,7 @@
               {
                 "${configRelative}/agent/mcp.json".source =
                   let
-                    hmServersJson = pkgs.writeText "hm-mcp-servers.json" (
-                      builtins.toJSON (if config.programs.mcp.enable then config.programs.mcp.servers else { })
-                    );
+                    hmServersJson = pkgs.writeText "hm-mcp-servers.json" (builtins.toJSON ompMcpServers);
                     disabledJson = pkgs.writeText "omp-disabled-mcps.json" (builtins.toJSON cfg.omp.disabledMcpServers);
                     baseMcpPath = if cfg.omp.extraMcpConfig != null then "${cfg.omp.extraMcpConfig}" else "";
                   in
@@ -576,28 +600,8 @@
                             return {k: retarget(v) for k, v in val.items()}
                         return val
 
-                    def convert_hm(srv):
-                        if srv.get("disabled", False):
-                            return None
-                        out = {}
-                        if "url" in srv:
-                            out["type"] = "http"
-                            out["url"] = srv["url"]
-                            if "headers" in srv:
-                                out["headers"] = srv["headers"]
-                        elif "command" in srv:
-                            out["command"] = srv["command"]
-                            if "args" in srv:
-                                out["args"] = srv["args"]
-                            if "env" in srv:
-                                out["env"] = srv["env"]
-                        return retarget(out) if out else None
-
                     servers = dict(base.get("mcpServers") or {})
-                    for name, srv in hm_servers.items():
-                        conv = convert_hm(srv)
-                        if conv:
-                            servers[name] = conv
+                    servers.update((name, retarget(srv)) for name, srv in hm_servers.items())
 
                     disabled = sorted(set(base.get("disabledServers") or []) | set(extra_disabled))
                     payload = {"mcpServers": servers}
