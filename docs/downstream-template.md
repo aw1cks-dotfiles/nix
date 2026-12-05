@@ -131,9 +131,10 @@ OMP discovers these skills alongside native user/project skills; the module does
 Caller-provided custom directories remain in the list. An explicit `lib.mkForce` on `customDirectories` overrides the normal composition.
 Other harnesses can consume the same `skillsSource` output independently.
 
-The default selection includes bundled skills and the curated collections from four public non-flake inputs.
+The default selection includes bundled skills and the curated collections from five public non-flake inputs.
 The library records their revisions and content hashes in its own `flake.lock` and exports those exact revisions as downstream input URL defaults:
 
+- `asd-ste100-skill`: [Simplified Technical English rewrite skill](https://github.com/danyuchn/asd-ste100-skill), a single repository-root skill exposed as `ste100/asd-ste100`
 - `intel-performance-skills`: [Intel performance skills](https://github.com/intel/intel-performance-skills), exposed as `intel/<name>`; retained rather than also importing duplicate copies from Intel's broader hub
 - `low-level-dev-skills`: [low-level development skills](https://github.com/mohitmishra786/low-level-dev-skills), exposed as `lowlevel/<name>`
 - `rewrite-rs-skills`: [Rust engineering skills](https://github.com/rewrite-rs/skills), exposed as `rewrite/<name>`
@@ -169,7 +170,7 @@ This cutover retains the three existing low-level correctness patches rather tha
 }
 ```
 
-Normal module definitions of `select` concatenate with the ordinary curated default selection (`builtin/*`, `intel/*`, `lowlevel/*`, `rewrite/*`, and `trailofbits/*`).
+Normal module definitions of `select` concatenate with the ordinary curated default selection (`builtin/*`, `intel/*`, `lowlevel/*`, `rewrite/*`, `ste100/*`, and `trailofbits/*`).
 Use `lib.mkForce []` to clear those selections; explicit `extra` entries remain included unless excluded separately.
 Each selector is an exact `namespace/name` or contains at most one `*` per component; `*` never crosses `/`.
 All includes and `extra` IDs are unioned, then all `-` exclusions are subtracted regardless of module order.

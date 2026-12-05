@@ -22,6 +22,10 @@
       url = "github:Lyndeno/apple-fonts.nix";
       inputs.nixpkgs.follows = "nixpkgs-unstable";
     };
+    asd-ste100-skill = {
+      url = "github:danyuchn/asd-ste100-skill/c5026c9e262e62bf8c500a46a195a92b2469765f";
+      flake = false;
+    };
     crds-catalog = {
       url = "github:datreeio/CRDs-catalog";
       flake = false;
@@ -31,6 +35,7 @@
       inputs = {
         agenix.follows = "agenix";
         apple-fonts.follows = "apple-fonts";
+        asd-ste100-skill.follows = "asd-ste100-skill";
         crds-catalog.follows = "crds-catalog";
         disko.follows = "disko";
         flake-file.follows = "flake-file";

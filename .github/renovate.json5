@@ -20,6 +20,7 @@
     {
       matchManagers: ['nix'],
       matchPackageNames: [
+        'https://github.com/danyuchn/asd-ste100-skill',
         'https://github.com/intel/intel-performance-skills',
         'https://github.com/mohitmishra786/low-level-dev-skills',
         'https://github.com/rewrite-rs/skills',

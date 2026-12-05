@@ -47,6 +47,7 @@ let
   lowlevelRoot = inputs.low-level-dev-skills.outPath or inputs.low-level-dev-skills;
   rewriteRoot = inputs.rewrite-rs-skills.outPath or inputs.rewrite-rs-skills;
   trailofbitsRoot = inputs.trailofbits-skills.outPath or inputs.trailofbits-skills;
+  ste100Root = inputs.asd-ste100-skill.outPath or inputs.asd-ste100-skill;
   curated =
     namespace: root: paths:
     lib.concatMap (
@@ -60,12 +61,29 @@ let
       else
         throw "Missing reviewed agent skill '${namespace}/${path}/SKILL.md'."
     ) paths;
+  # A repository-root skill has no source directory basename to derive its ID
+  # from; its own LICENSE ships inside the copied directory.
+  rootSkill =
+    id: root:
+    if builtins.pathExists (root + "/SKILL.md") then
+      [
+        {
+          name = checkedId id;
+          value = {
+            source = root;
+            license = null;
+          };
+        }
+      ]
+    else
+      throw "Missing reviewed agent skill '${id}/SKILL.md'.";
   entries =
     discover "builtin" null ./files/agents/skills
     ++ discover "intel" (notices intelRoot) (intelRoot + "/skills")
     ++ curated "lowlevel" lowlevelRoot (map (path: "skills/${path}") policy.lowlevel)
     ++ curated "rewrite" rewriteRoot policy.rewrite
-    ++ curated "trailofbits" trailofbitsRoot policy.trailofbits;
+    ++ curated "trailofbits" trailofbitsRoot policy.trailofbits
+    ++ rootSkill "ste100/asd-ste100" ste100Root;
   catalog = builtins.foldl' (
     acc: entry:
     if builtins.hasAttr entry.name acc then
@@ -210,5 +228,6 @@ in
     "lowlevel/*"
     "rewrite/*"
     "trailofbits/*"
+    "ste100/*"
   ];
 }

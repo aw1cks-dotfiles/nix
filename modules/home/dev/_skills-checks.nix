@@ -10,6 +10,7 @@ let
     low-level-dev-skills = ./_skills-fixtures/lowlevel;
     rewrite-rs-skills = ./_skills-fixtures/rewrite;
     trailofbits-skills = ./_skills-fixtures/trailofbits;
+    asd-ste100-skill = ./_skills-fixtures/ste100;
   };
   fixturePolicy = {
     lowlevel = [
@@ -95,6 +96,9 @@ let
         "rewrite/rust-ffi"
         "trailofbits/cargo-fuzz"
       ]
+    ))
+    (require "repository-root skill takes its fixed ID, not the source basename" (
+      names { select = [ "ste100/*" ]; } == [ "ste100/asd-ste100" ]
     ))
     (require "replacement excludes obsolete lowlevel FFI selector" (
       fails (names {
@@ -195,6 +199,7 @@ let
       "lowlevel/cmake"
       "rewrite/*"
       "trailofbits/*"
+      "ste100/*"
     ];
   };
   replaced = skills.build { extra."lowlevel/cpp-coroutines" = replacement; };
@@ -223,7 +228,10 @@ pkgs.runCommand "agent-skills-checks" { } ''
   import tempfile
 
   assembled = Path("${assembled}")
-  assert sorted(path.name for path in assembled.iterdir()) == ["cargo-fuzz", "cmake", "fixture", "rust-ffi"]
+  assert sorted(path.name for path in assembled.iterdir()) == ["asd-ste100", "cargo-fuzz", "cmake", "fixture", "rust-ffi"]
+  ste100 = assembled / "asd-ste100"
+  assert (ste100 / "LICENSE").read_bytes() == Path("${./_skills-fixtures/ste100/LICENSE}").read_bytes()
+  assert not (ste100 / ".upstream-license").exists()
   fixture = assembled / "fixture"
   assert (fixture / "references/note.txt").read_text() == "retained reference\n"
   assert os.access(fixture / "scripts/probe", os.X_OK)

@@ -49,6 +49,22 @@
         "type": "github"
       }
     },
+    "asd-ste100-skill": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796354662,
+        "narHash": "sha256-nwIil7/7KejZFNrdsTQwsIMINzglWielqBdRaSBbFAM=",
+        "owner": "danyuchn",
+        "repo": "asd-ste100-skill",
+        "rev": "c5026c9e262e62bf8c500a46a195a92b2469765f",
+        "type": "github"
+      },
+      "original": {
+        "owner": "danyuchn",
+        "repo": "asd-ste100-skill",
+        "type": "github"
+      }
+    },
     "base16": {
       "inputs": {
         "fromYaml": "fromYaml"
@@ -1288,6 +1304,7 @@
       "inputs": {
         "agenix": "agenix",
         "apple-fonts": "apple-fonts",
+        "asd-ste100-skill": "asd-ste100-skill",
         "crds-catalog": "crds-catalog",
         "disko": "disko",
         "flake-file": "flake-file",
