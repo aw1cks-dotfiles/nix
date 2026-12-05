@@ -101,12 +101,9 @@
         };
       };
       services.kata.enable = true;
-      services.tern = {
-        daemon.enable = true;
-        remote = {
-          enable = true;
-          listenAddress = "0.0.0.0";
-        };
+      services.tern.remote = {
+        enable = true;
+        listenAddress = "0.0.0.0";
       };
       services.tailscale-serve = {
         enable = true;

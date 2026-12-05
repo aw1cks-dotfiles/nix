@@ -232,8 +232,9 @@ instead.
 ## Tern
 
 `aw1cks.modules.home.tern` defines opt-in `modules.tern` settings and independently
-opt-in `services.tern.daemon` / `services.tern.remote`. The desktop profile imports
-the definitions without enabling them. The public `mbp` host enables both services.
+opt-in `services.tern.daemon` (Linux only) / `services.tern.remote`. The desktop
+profile imports the definitions without enabling them. The public `mbp` host
+enables the remote server; Tern.app runs its own session daemon there.
 
 Tern 0.9.41 is packaged by this flake and selected automatically on macOS arm64,
 Linux x86-64 and Linux arm64. The unrelated nixpkgs `tern` package is not this
@@ -242,7 +243,6 @@ terminal. After importing the authenticated archive below, a home can simply use
 ```nix
 {
   modules.tern.enable = true;
-  services.tern.daemon.enable = true;
 }
 ```
 
@@ -336,9 +336,18 @@ Launching the raw upstream application directly does not inherit custom managed
 environment settings.
 On Darwin the package's raw `Tern.app` is not installed into the profile; the
 **Tern.app** Home Manager copies to `~/Applications/Home Manager Apps` is the
-managed launcher. The raw application moves the session daemon onto its own
-executable path, outside the managed launchd job, and registers its bundled
-agents as login items.
+managed launcher. Opening application bundles at two paths makes each renew the
+session daemon onto its own executable.
+
+On Darwin the session daemon belongs to Tern.app: a window registers the
+bundle's `so.stencil.tern.daemon` launch agent and starts the daemon under it,
+an upgrade hands the daemon over to a new process, and Settings › Sessions ›
+Daemon › **Start at login** starts it with no window. Keep Tern allowed under
+System Settings › General › Login Items & Extensions › Allow in the Background.
+A daemon the launcher's window starts inherits its environment; one started at
+login gets Tern's defaults, which match this module's default config directory
+and socket. Either way, programs and plugins find tools through the `PATH` Tern
+captures from the login shell, which includes plugin `runtimePackages`.
 The default config directory is `~/Library/Application Support/Tern` on Darwin
 and `$XDG_CONFIG_HOME/tern` on Linux. Setting `TERN_CONFIG_DIR` also places Tern's
 application state there; it is not a read-only configuration directory.
@@ -603,8 +612,11 @@ values should be removed. User state, keys and histories are never garbage-colle
 
 ### User services and migration
 
-The local session daemon and remote server are different processes. Both use
-launchd agents on Darwin and systemd user units on Linux; neither runs as root.
+The local session daemon (Linux only) and remote server are different
+processes. They use systemd user units on Linux and, for the remote server, a
+launchd agent on Darwin; neither runs as root. On Darwin `services.tern.daemon`
+is rejected: Tern.app supervises its own daemon and hands it to new processes on
+upgrade, which no external launchd job can follow.
 Remote serving is opt-in and always uses `remote serve --user`.
 Relay use is explicitly disabled with `--relay none`, not merely omitted.
 
@@ -628,22 +640,20 @@ still registered; it never boots them out. On Linux it also fails if systemd
 cannot be inspected, including an unreachable user manager. Custom third-party
 supervisor names must be retired manually too.
 
-Darwin's old labels are `so.stencil.tern.daemon`, `so.stencil.tern.login` and
-`so.stencil.tern.remote`. Darwin activation also fails while `launchctl
-print-disabled` lists one of them as enabled: Tern.app registers them as
-background items, and launchd loads them again at the next login. Turn Tern off
-under System Settings › General › Login Items & Extensions › Allow in the
-Background, or `launchctl disable` the reported label. Linux checks `tern-daemon.service` and
+Darwin checks `so.stencil.tern.remote`, which `tern remote install --user`
+registers. Activation also fails while `launchctl print-disabled` lists it as
+enabled, because launchd loads it again at the next login; `launchctl disable`
+the reported label. Linux checks `tern-daemon.service` and
 `tern-remote.service`. Managed labels are
-`org.nix-community.home.tern-{daemon,remote}-managed` on Darwin and
+`org.nix-community.home.tern-remote-managed` on Darwin and
 `tern-{daemon,remote}-managed.service` on Linux.
 
 Stable profile wrapper paths keep ordinary executable/environment/socket changes
 out of launchd plists; systemd uses `X-SwitchMethod=keep-old`. Changes take effect
 on the next start rather than terminating running panes. Changing/removing
 launchd supervisor policy, or disabling services, can still stop processes.
-Plan those changes explicitly. Darwin logs live in private `daemon.log` /
-`remote.log` files under the corresponding state directory; Linux uses the journal.
+Plan those changes explicitly. Darwin logs live in a private `remote.log` file
+under the remote state directory; Linux uses the journal.
 
 On Linux, `tern-daemon-managed.service` binds to `graphical-session.target`
 (`After`, `PartOf`, and `WantedBy` when `autostart = true`) so it starts after
