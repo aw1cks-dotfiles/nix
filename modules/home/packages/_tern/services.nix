@@ -212,7 +212,13 @@ let
 in
 {
   options.services.tern = {
-    daemon = commonOptions "session daemon";
+    daemon = commonOptions "session daemon" // {
+      enable = lib.mkEnableOption ''
+        the Home Manager Tern session daemon user service (Linux only). On Darwin,
+        Tern.app runs the daemon under its own launch agent and hands it over to
+        new processes outside any other supervisor; use its Start at login setting
+      '';
+    };
     remote = commonOptions "remote server" // {
       listenAddress = lib.mkOption {
         type = lib.types.str;
@@ -272,6 +278,10 @@ in
           message = "services.tern requires launchd.enable on Darwin.";
         }
         {
+          assertion = !(isDarwin && cfg.daemon.enable);
+          message = "services.tern.daemon is Linux-only: on Darwin, Tern.app runs the session daemon under its own launch agent. Remove services.tern.daemon.enable and turn on Tern's Settings > Sessions > Daemon > Start at login instead.";
+        }
+        {
           assertion =
             !cfg.remote.enable
             || !cfg.remote.relay.enable
@@ -301,34 +311,26 @@ in
       # Read-only migration guard: fail before links/units change, never unload a
       # native/installer supervisor or kill its processes. A loaded idle job can
       # also race a newly managed service, so check registration, not just PID.
-      # Darwin also rejects an enabled launchd override: Tern.app registers its
-      # bundled agents as background items, which launchd loads again at login.
+      # Darwin also rejects an enabled launchd override, which launchd loads
+      # again at the next login. Only the remote server is managed there; the
+      # session daemon's labels belong to Tern.app.
       home.activation.checkTernSupervisors = lib.hm.dag.entryBefore [ "writeBoundary" ] ''
-        ${lib.optionalString isDarwin ''
+        ${lib.optionalString (isDarwin && cfg.remote.enable) ''
+          label=so.stencil.tern.remote
           for domain in "gui/$UID" "user/$UID" system; do
+            if /bin/launchctl print "$domain/$label" >/dev/null 2>&1; then
+              echo "Tern migration required: $domain/$label is loaded. Explicitly retire the remote server installed by 'tern remote install' before enabling services.tern.remote; no job was stopped." >&2
+              exit 1
+            fi
+            # Current launchctl prints enabled/disabled; older releases print
+            # the disabled flag itself, so "false" also means enabled.
             overrides=$(/bin/launchctl print-disabled "$domain" 2>/dev/null) || overrides=""
-            for label in ${
-              lib.escapeShellArgs (
-                lib.optionals cfg.daemon.enable [
-                  "so.stencil.tern.daemon"
-                  "so.stencil.tern.login"
-                ]
-                ++ lib.optional cfg.remote.enable "so.stencil.tern.remote"
-              )
-            }; do
-              if /bin/launchctl print "$domain/$label" >/dev/null 2>&1; then
-                echo "Tern migration required: $domain/$label is loaded. Preserve/close sessions and explicitly retire the native/installer supervisor before enabling services.tern; no job was stopped." >&2
-                exit 1
-              fi
-              # Current launchctl prints enabled/disabled; older releases print
-              # the disabled flag itself, so "false" also means enabled.
-              if [[ "$overrides" == *"\"$label\" => enabled"* || "$overrides" == *"\"$label\" => false"* ]]; then
-                sudo=""
-                [[ "$domain" == system ]] && sudo="sudo "
-                echo "Tern migration required: $domain/$label is enabled to load at login (a background item registered by Tern.app). Turn Tern off in System Settings > General > Login Items & Extensions > Allow in the Background, or run: ''${sudo}launchctl disable $domain/$label. No job was changed." >&2
-                exit 1
-              fi
-            done
+            if [[ "$overrides" == *"\"$label\" => enabled"* || "$overrides" == *"\"$label\" => false"* ]]; then
+              sudo=""
+              [[ "$domain" == system ]] && sudo="sudo "
+              echo "Tern migration required: $domain/$label is enabled to load at login, where it would compete with services.tern.remote. Run: ''${sudo}launchctl disable $domain/$label. No job was changed." >&2
+              exit 1
+            fi
           done
         ''}
         ${lib.optionalString isLinux ''

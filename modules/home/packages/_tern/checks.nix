@@ -22,7 +22,7 @@ let
             executable = "/opt/tern/bin/tern";
           };
           services.tern = {
-            daemon.enable = true;
+            daemon.enable = pkgs.stdenv.hostPlatform.isLinux;
             remote.enable = true;
           };
         }
@@ -106,6 +106,7 @@ let
     )).config.systemd.user.services;
 in
 assert rejected { services.tern.remote.relay.enable = true; };
+assert !pkgs.stdenv.hostPlatform.isDarwin || rejected { services.tern.daemon.enable = true; };
 assert rejected { modules.tern.socket = "/${lib.concatStrings (lib.replicate 108 "x")}"; };
 assert lib.all rejected (
   invalidAssetNames ++ invalidPluginNames ++ reservedThemeNames ++ invalidPalettes

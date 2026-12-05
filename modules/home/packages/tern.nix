@@ -240,9 +240,9 @@ in
         ];
         # Shadow the package's raw CLI without recursively resolving it on PATH.
         # On Darwin only the managed launcher app is installed, as Tern.app: Home
-        # Manager's app copy would otherwise also expose the raw Tern.app, whose GUI
-        # renews the daemon onto its own path (outside launchd) and registers its
-        # bundled agents as login items. The launcher runs the package by store path.
+        # Manager's app copy would otherwise also expose the raw Tern.app, and
+        # opening bundles at two paths makes each renew the session daemon onto its
+        # own executable. The launcher runs the package by store path.
         home.packages = [
           (lib.hiPrio launcher)
         ]
