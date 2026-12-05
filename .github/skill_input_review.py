@@ -198,10 +198,8 @@ def gate(api, event, event_name):
 
 
 def report_numbers(api, event, event_name):
-    if event_name == "pull_request_target":
-        return [number_value(event["pull_request"]["number"])]
     if event_name != "workflow_run":
-        raise ReviewError("report requires pull_request_target or workflow_run")
+        raise ReviewError("report requires a workflow_run event")
     run = object_value(event["workflow_run"], "workflow run")
     if run.get("name") != "CI" or run["repository"]["full_name"].lower() != api.repo.lower():
         raise ReviewError("Unexpected workflow run source")
@@ -393,15 +391,12 @@ def report_pull(api, number, sources, run_url, patch_path):
 
 def invalidate_routing_failure(api, event, event_name, run_url):
     """Revoke known heads even when resolving a relay's PR list fails."""
-    if event_name == "pull_request_target":
-        candidates = [event.get("pull_request", {})]
-    elif event_name == "workflow_run":
-        run = object_value(event.get("workflow_run"), "workflow run")
-        if run.get("name") != "CI" or run.get("repository", {}).get("full_name", "").lower() != api.repo.lower():
-            return
-        candidates = run.get("pull_requests") or []
-    else:
+    if event_name != "workflow_run":
         return
+    run = object_value(event.get("workflow_run"), "workflow run")
+    if run.get("name") != "CI" or run.get("repository", {}).get("full_name", "").lower() != api.repo.lower():
+        return
+    candidates = run.get("pull_requests") or []
     for candidate in candidates:
         try:
             number = number_value(candidate["number"])
@@ -409,7 +404,7 @@ def invalidate_routing_failure(api, event, event_name, run_url):
             invalidate_status(api, number, known, run_url)
         except Exception as error:
             print("Unable to invalidate routed PR: " + safe_text(error), file=sys.stderr)
-    if not candidates and event_name == "workflow_run":
+    if not candidates:
         # An association lookup can fail before any PR number is known. Its
         # known run SHA can only be demoted, never authorized, in that case.
         run_sha = sha_value(event["workflow_run"]["head_sha"])

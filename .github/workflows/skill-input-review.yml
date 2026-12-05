@@ -1,10 +1,8 @@
 name: Skill input review
 on:
-  pull_request_target:
-    branches: [main]
-    types: [opened, reopened, synchronize, ready_for_review]
-  # Review events run CI with a read-only token. Relay their lifecycle here,
-  # rather than running privileged code from the PR's merge ref.
+  # Review the PR after CI starts and finishes, including review-triggered CI.
+  # GitHub blocks pull_request_target in public repositories by default, and
+  # this relay never runs code from the PR's merge ref.
   workflow_run:
     workflows: [CI]
     types: [in_progress, completed]
@@ -14,7 +12,7 @@ permissions:
   statuses: write
 jobs:
   resolve:
-    if: github.event_name == 'pull_request_target' || github.event.workflow_run.event == 'pull_request' || github.event.workflow_run.event == 'pull_request_review'
+    if: github.event.workflow_run.event == 'pull_request' || github.event.workflow_run.event == 'pull_request_review'
     runs-on: ubuntu-latest
     outputs:
       pulls: ${{ steps.pulls.outputs.pulls }}
