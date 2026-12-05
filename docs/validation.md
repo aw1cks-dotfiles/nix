@@ -542,6 +542,7 @@ A new push or rebase needs fresh approval; comment text, labels, and checkboxes 
 Review events automatically rerun the read-only CI gate and host matrix; no manual rerun or hash-update commit is needed.
 Dismissal and later review decisions cause the trusted reporter to recompute approval.
 The reporter checks out only default-branch code, never executes upstream code, and does not pass its token to Git.
+It runs from `workflow_run` relays of CI's pull-request and review runs; GitHub blocks `pull_request_target` in public repositories by default.
 The host flake check still uses `--no-update-lock-file`.
 
 `checks.<system>.agent-skill-input-gate` covers content identity, source validation, current-head human reviews, dismissal/precedence, paginated API results, stale-head races, reporting failures, and review-comment ownership/cleanup.

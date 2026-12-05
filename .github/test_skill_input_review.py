@@ -254,7 +254,6 @@ def test_artifact_creation_failure_revokes_existing_success(state, tmp_path, mon
     assert report(state, tmp_path) == "success"
     # Opening a directory as the artifact fails before any diff is fetched.
     monkeypatch.setattr(REVIEW, "PATCH_PATH", tmp_path)
-    event = {"pull_request": state.current}
     with pytest.raises(OSError):
-        REVIEW.report(state, event, "pull_request_target", "1", selected=17)
+        REVIEW.report(state, relay(state, [{"number": 17}]), "workflow_run", "1", selected=17)
     assert state.statuses[-1][1]["state"] == "error"
