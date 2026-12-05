@@ -132,9 +132,11 @@ Caller-provided custom directories remain in the list. An explicit `lib.mkForce`
 Other harnesses can consume the same `skillsSource` output independently.
 
 The default selection includes bundled skills and the curated collections from five public non-flake inputs.
-The library records their revisions and content hashes in its own `flake.lock` and exports those exact revisions as downstream input URL defaults:
+Enabling `programs.estus` (see [Estus](#estus)) also selects the skills from the `estus` flake input.
+The library records the revisions and content hashes of all six skill sources in its own `flake.lock` and exports those exact revisions as downstream input URL defaults:
 
 - `asd-ste100-skill`: [Simplified Technical English rewrite skill](https://github.com/danyuchn/asd-ste100-skill), a single repository-root skill exposed as `ste100/asd-ste100`; only the reviewed top-level entries in `_skills-policy.nix` are installed, so its README and plugin metadata are not
+- `estus`: [Estus](https://github.com/aw1cks/estus) agent skills, exposed as `estus/<name>`; every directory under its `skills/` is discovered, and only selected by default when `programs.estus.enable` is true
 - `intel-performance-skills`: [Intel performance skills](https://github.com/intel/intel-performance-skills), exposed as `intel/<name>`; retained rather than also importing duplicate copies from Intel's broader hub
 - `low-level-dev-skills`: [low-level development skills](https://github.com/mohitmishra786/low-level-dev-skills), exposed as `lowlevel/<name>`
 - `rewrite-rs-skills`: [Rust engineering skills](https://github.com/rewrite-rs/skills), exposed as `rewrite/<name>`
@@ -170,7 +172,8 @@ This cutover retains the three existing low-level correctness patches rather tha
 }
 ```
 
-Normal module definitions of `select` concatenate with the ordinary curated default selection (`builtin/*`, `intel/*`, `lowlevel/*`, `rewrite/*`, `ste100/*`, and `trailofbits/*`).
+Normal module definitions of `select` concatenate with the ordinary curated default selection (`builtin/*`, `intel/*`, `lowlevel/*`, `rewrite/*`, `ste100/*`, and `trailofbits/*`, plus `estus/*` when `programs.estus.enable` is true).
+Select `estus/*` explicitly to install those skills without enabling the Estus module.
 Use `lib.mkForce []` to clear those selections; explicit `extra` entries remain included unless excluded separately.
 Each selector is an exact `namespace/name` or contains at most one `*` per component; `*` never crosses `/`.
 All includes and `extra` IDs are unioned, then all `-` exclusions are subtracted regardless of module order.
@@ -203,7 +206,8 @@ A fork, revision, or local source can still be selected explicitly through `flak
 Such overrides are intentional departures from the library's reviewed versions, not independently approved content.
 
 In the library repo, Renovate can automerge skill updates and weekly mixed lockfile maintenance only after CI passes.
-The required `skill-input-review` status compares all four effective locked `narHash` values with the protected target branch's `flake.lock`.
+The required `skill-input-review` status compares all six effective locked `narHash` values with the protected target branch's `flake.lock`.
+`estus` is a full flake input, so any change to its source, not only its skills, needs review.
 For changed contents, the default-branch reporter posts one concise comment with approval guidance, upstream two-SHA diff links, and a complete exact two-tree diff artifact.
 A content change waits for an authorized human's GitHub **Approve** review on the current PR head, including when it arrives through mixed lockfile maintenance.
 An unrelated update, or a revision change with identical contents, requires neither approval nor a comment. Reverting content changes removes the reporter's previous review comments.
@@ -249,6 +253,44 @@ discovery; custom upstream packages must support it. The launcher refuses a
 remaining legacy agent directory, but does not certify migration completeness.
 Backups, quiescence, and completing the move are operator responsibilities.
 There are no migration apps or marker requirements, and no compatibility symlink.
+
+## Estus
+
+The shared AI module imports the upstream [Estus](https://github.com/aw1cks/estus) Home Manager module, so `programs.estus` exists wherever `modules.home.ai` (and so the `developer` profile) is used.
+It is off by default.
+Do not also import `inputs.estus.homeModules.default` yourself: a second import declares the options twice.
+
+```nix
+{
+  programs.estus = {
+    enable = true;
+    settings = {
+      capabilities = { named = true; file_read = true; };
+      selection.presets = [ "linux-health" ];
+      targets.web-1.ssh_host = "web-1";
+      automation.targets.web-1.destination = "web-1";
+    };
+  };
+}
+```
+
+`programs.estus.settings` is free-form TOML written to `$XDG_CONFIG_HOME/estus/estus.toml`, so every key in the [Estus configuration reference](https://github.com/aw1cks/estus/blob/main/docs/configuration.md) is available.
+With a target declared, Estus loads the file at build time and a rejected config fails the switch; set `programs.estus.validate = false` when `settings` names a file outside the store, such as `ssh.config_file`.
+`programs.estus.package` selects the build, for example `inputs.estus.packages.${pkgs.stdenv.hostPlatform.system}.automation` for the one that ships an Ansible bundle.
+The package puts its own OpenSSH first on `PATH`; on macOS set `settings.ssh.executable = "/usr/bin/ssh"` to keep Apple's Keychain integration.
+
+Enabling it also:
+
+- registers an `estus` stdio server in `programs.mcp.servers` (turn off with `programs.estus.mcp.enable = false`); extend that entry directly for `env` or other client fields
+- writes the server to OMP's `mcp.json` with a request `timeout` of `limits.max_timeout_secs + limits.connect_timeout_secs + 30` seconds (Estus defaults: 640 s), since OMP's 30 s default is below Estus's default operation deadline; set `programs.mcp.servers.estus.timeout` (milliseconds) to override it, which every `programs.mcp` client then receives
+- selects the `estus/*` agent skills
+
+Estus's own policy (`capabilities`, `max_tier`, `selection`, `require_preview`) is the enforced control; client approval prompts are a convenience on top.
+The shared Nix settings trust `https://aw1cks-estus.cachix.org`, which carries upstream's builds, so leave `inputs.estus` without a `nixpkgs` follow to keep hitting that cache.
+That trust is deliberately global: every host and downstream consumer using the shared Nix settings trusts its signing key, whether or not it enables Estus, and for any store path, not only Estus outputs.
+It has the same owner as `aw1cks-nix.cachix.org`, but its push token lives in the Estus repository's CI, so a compromise there can affect every host.
+A NixOS or nix-darwin downstream that doesn't want it must replace `nix.settings.extra-substituters` and `extra-trusted-public-keys` with `lib.mkForce` lists that omit it; Estus then builds from source.
+Standalone Home Manager hosts render their daemon fragment from this library's list, so they pick up the cache only after `sync-caches` and can't drop it through Nix options.
 
 ## AI Model Routing
 

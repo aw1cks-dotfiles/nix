@@ -26,6 +26,13 @@
     inputs.nixpkgs.follows = lib.mkDefault "nixpkgs";
   };
 
+  # Estus MCP server, Home Manager module and agent skills. No nixpkgs or
+  # rust-overlay follows: upstream's own pins keep its package outputs
+  # matching the aw1cks-estus.cachix.org cache (see modules/shared/_cache-list.nix).
+  estus = {
+    url = lib.mkDefault "github:aw1cks/estus";
+  };
+
   home-manager = {
     url = lib.mkDefault "github:nix-community/home-manager/release-26.05";
     inputs.nixpkgs.follows = lib.mkDefault "nixpkgs";
