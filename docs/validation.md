@@ -541,8 +541,9 @@ For changed contents, the trusted default-branch reporter maintains one concise 
 Review the diff, then use GitHub **Approve** on the current PR head with a human account having write, maintain, or admin access.
 Bot reviews, PR-author reviews, read-only collaborators, dismissed/superseded decisions, and approvals of an older head cannot authorize changed contents.
 The one exception is `SELF_APPROVERS` in `.github/skill_input_review.py`: a PR opened by a listed maintainer authorizes its own changes at every head while that account keeps write access, because GitHub forbids approving your own PR.
-The reporter still posts the diff comment and artifact for such PRs. Renovate and every other author still need an approving review from someone else.
-A new push or rebase needs fresh approval; comment text, labels, and checkboxes are never approval authority.
+The reporter still posts the diff comment and artifact for such PRs, and merging is the owner's review checkpoint: read the diff before merging, and do not enable auto-merge on a self-approved skill PR whose diff nobody has read, because auto-merge removes that checkpoint.
+Renovate and every other author still need an approving review from someone else.
+Otherwise, a new push or rebase needs fresh approval; comment text, labels, and checkboxes are never approval authority.
 Review events automatically rerun the read-only CI gate and host matrix; no manual rerun or hash-update commit is needed.
 Dismissal and later review decisions cause the trusted reporter to recompute approval.
 The reporter checks out only default-branch code, never executes upstream code, and does not pass its token to Git.
