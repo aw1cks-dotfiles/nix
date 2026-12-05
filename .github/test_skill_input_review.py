@@ -263,6 +263,17 @@ def test_pull_request_cannot_redirect_a_trusted_source(state, tmp_path):
     assert state.statuses[-1][1]["state"] == "error"
 
 
+def test_listed_author_authorizes_own_changes_while_other_authors_need_review(state, tmp_path, monkeypatch):
+    monkeypatch.setattr(REVIEW, "SELF_APPROVERS", frozenset({"author"}))
+    assert report(state, tmp_path) == "success"
+    assert "by its author, a self-approving maintainer" in state.comments[0]["body"]
+    state.roles["author"] = "read"
+    assert report(state, tmp_path) == "pending"
+    state.roles["author"] = "admin"
+    state.current["user"]["login"] = "renovate[bot]"
+    assert report(state, tmp_path) == "pending"
+
+
 def relay(state, candidates):
     return {"workflow_run": {"name": "CI", "head_sha": HEAD,
             "repository": {"full_name": state.repo}, "pull_requests": candidates}}

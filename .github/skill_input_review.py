@@ -27,6 +27,11 @@ PATCH_PATH = Path("skill-input-diff.patch")
 SHA = re.compile(r"[0-9a-fA-F]{40}\Z")
 REPO = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]*/[A-Za-z0-9][A-Za-z0-9_.-]*\Z")
 SOURCE_PART = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]*\Z")
+# Logins (lowercase) whose own pull requests authorize their skill input
+# changes. GitHub forbids approving your own pull request, so a sole maintainer
+# could otherwise never merge one. Every other author, Renovate included,
+# still needs an approving review from someone else.
+SELF_APPROVERS = frozenset({"aw1cks"})
 
 
 class ReviewError(Exception):
@@ -157,27 +162,34 @@ def pull_sources(api, pull, trusted):
     return {**proposed, **trusted}
 
 
+def collaborator_permission(api, login):
+    permission = object_value(api.request(api.path("collaborators/" + quote(login, safe="") + "/permission")), "collaborator permission")
+    role = permission.get("permission")
+    if not isinstance(role, str):
+        raise ReviewError("Malformed collaborator permission")
+    return role
+
+
 def evaluate_pull(api, pull, sources):
     base = api.json_file("flake.lock", pull["base"]["sha"])
     head = api.json_file("flake.lock", pull["head"]["sha"])
     reviews = []
     permissions = {}
-    author = pull["user"]["login"].lower()
+    author = pull["user"]["login"]
     for review in api.pages(f"pulls/{pull['number']}/reviews"):
         user = review.get("user")
         if not isinstance(user, dict) or user.get("type") != "User":
             continue
         login = user.get("login")
-        if not isinstance(login, str) or not login or login.lower() == author:
+        if not isinstance(login, str) or not login or login.lower() == author.lower():
             continue
         reviews.append(review)
         if login not in permissions:
-            permission = object_value(api.request(api.path("collaborators/" + quote(login, safe="") + "/permission")), "collaborator permission")
-            role = permission.get("permission")
-            if not isinstance(role, str):
-                raise ReviewError("Malformed collaborator permission")
-            permissions[login] = role
-    return evaluate(base, head, reviews, permissions, sources, pull["head"]["sha"])
+            permissions[login] = collaborator_permission(api, login)
+    if author.lower() in SELF_APPROVERS:
+        # Checked live, so losing write access revokes self-approval.
+        permissions[author] = collaborator_permission(api, author)
+    return evaluate(base, head, reviews, permissions, sources, pull["head"]["sha"], author, SELF_APPROVERS)
 
 
 def same_snapshot(first, second):
@@ -311,7 +323,8 @@ def comment_body(pull, result, run_url):
         return None
     head = sha_value(pull["head"]["sha"])[:7]
     if result["approved"]:
-        state = f"**Approved** for PR head `{head}`."
+        by = " by its author, a self-approving maintainer" if pull["user"]["login"] in result["approvers"] else ""
+        state = f"**Approved** for PR head `{head}`{by}."
     else:
         state = f"Review the diffs, then **Approve** this PR at `{head}` (write access required)."
     rows = ["| Skill input | Upstream diff |", "| --- | --- |"]

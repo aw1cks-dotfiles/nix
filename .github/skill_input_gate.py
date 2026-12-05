@@ -9,6 +9,7 @@ _SHA = re.compile(r"[0-9a-fA-F]{40}")
 _OWNER = re.compile(r"[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?")
 _REPO = re.compile(r"[A-Za-z0-9_.-]+")
 _DECISIONS = {"APPROVED", "CHANGES_REQUESTED", "DISMISSED"}
+_WRITERS = {"write", "maintain", "admin"}
 
 
 def _sha(value: object) -> bool:
@@ -98,7 +99,7 @@ def _approvers(reviews: list[dict], permissions: dict[str, str], head_sha: str) 
         if not isinstance(login, str) or not login:
             raise ValueError("Human review must identify its author")
         permission = permissions.get(login)
-        if not isinstance(permission, str) or permission not in {"write", "maintain", "admin"}:
+        if not isinstance(permission, str) or permission not in _WRITERS:
             continue
         state = review.get("state")
         if not isinstance(state, str):
@@ -130,6 +131,8 @@ def evaluate(
     permissions: dict[str, str],
     sources: dict,
     head_sha: str,
+    author: str | None = None,
+    self_approvers: frozenset[str] = frozenset(),
 ) -> dict:
     """Return approval, sorted content changes, and authorized current approvers.
 
@@ -139,7 +142,9 @@ def evaluate(
     errors as a closed gate. Review IDs determine decision order, independently
     of pagination or timestamp ties. COMMENTED/PENDING reviews do not revoke a
     decision; dismissal and requests for changes do. The caller must exclude
-    the pull request author.
+    the pull request author's reviews. Instead, an author listed in
+    self_approvers (lowercase logins) authorizes their own pull request at
+    every head while permissions grants them write access.
     """
     names = _sources(sources)
     if not _sha(head_sha):
@@ -152,4 +157,6 @@ def evaluate(
         if (before[name] or {}).get("narHash") != (after[name] or {}).get("narHash")
     ]
     approvers = _approvers(reviews, permissions, head_sha)
+    if isinstance(author, str) and author.lower() in self_approvers and permissions.get(author) in _WRITERS:
+        approvers = sorted({*approvers, author})
     return {"approved": not changes or bool(approvers), "changes": changes, "approvers": approvers}

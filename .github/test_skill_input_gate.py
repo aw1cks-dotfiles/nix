@@ -327,3 +327,15 @@ def test_conflicting_duplicate_review_ids_fail_closed(policy):
     policy["permissions"] = {"maintainer": "write"}
     with pytest.raises(ValueError):
         evaluate(**policy)
+
+
+@pytest.mark.parametrize("author,permission,approved", [
+    ("owner", "admin", True), ("Owner", "write", True), ("owner", "read", False),
+    ("owner", None, False), ("stranger", "admin", False), (None, "admin", False),
+])
+def test_listed_author_self_approves_only_with_write_access(policy, author, permission, approved):
+    drift(policy)
+    policy["permissions"] = {author: permission} if author and permission else {}
+    result = evaluate(**policy, author=author, self_approvers=frozenset({"owner"}))
+    assert result["approved"] is approved
+    assert result["approvers"] == ([author] if approved else [])
