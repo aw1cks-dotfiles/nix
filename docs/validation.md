@@ -607,7 +607,8 @@ There is no `pull_request_target` job.
 `packages.<system>.ci-cache` is the explicit upload root: the exact upstream OMP package used by the skill-discovery check, its native library, and its reusable native dependency artifacts.
 The build-only artifacts are included deliberately because they are absent from OMP's final runtime closure.
 No real host closure or arbitrary store scan is uploaded.
-The small GitHub Actions store cache remains a separate acceleration layer; its garbage collection does not replace Cachix retention.
+The small GitHub Actions store cache remains a separate acceleration layer on the Linux runner only; its garbage collection does not replace Cachix retention.
+The macOS runner skips it: restoring it took about 11.5 minutes, longer than a darwin run without it, so darwin relies on Cachix substitutes.
 
 Initial setup:
 
