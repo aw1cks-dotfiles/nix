@@ -597,6 +597,7 @@ CI consumes the public `aw1cks-nix` Cachix cache on both Linux and Darwin.
 The Cachix action is read-only: pull requests and build steps never receive a publishing token.
 Only successful pushes to this repository's `main` branch publish, using the cache-scoped `CACHIX_AUTH_TOKEN` GitHub Actions secret in the final upload step.
 Superseded pull-request runs are cancelled, but running `main` jobs are allowed to finish seeding the cache.
+Comment-only reviews, including replies in review threads, queue their CI run behind the current one instead of cancelling it; approvals, change requests and dismissals still restart it.
 There is no `pull_request_target` job.
 
 `packages.<system>.ci-cache` is the explicit upload root: the exact upstream OMP package used by the skill-discovery check, its native library, and its reusable native dependency artifacts.
