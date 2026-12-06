@@ -78,6 +78,8 @@ Use the Nix MCP first for Nix package, option, flake-input, and cache lookups be
 ## Verification
 
 - For configuration changes, prefer the narrowest useful validation first.
+- Run `nix fmt -- --ci` before committing any change. treefmt (`modules/treefmt.nix`) formats Nix, shell, TOML, YAML (including `.github/workflows/`) and Lua, and `nix flake check` fails on its diff, so a format-only problem fails both CI host checks. Tool-specific linters such as `actionlint` don't replace it.
+- Files outside `modules/` and `hosts/` can still be inputs to flake checks: `.github/skill-inputs.json` and the `.github/test_skill_input_*.py` tests feed `agent-skill-input-gate` and the downstream input defaults. Find what reads a file before deciding a change to it needs no Nix validation.
 - Before running validation for changes that add new Nix files or change generated flake inputs, stage the relevant new files first so evaluation sees the intended source tree.
 - Use `nix flake check` when it meaningfully covers the change.
 - Use `nix run .#rebuild` or a narrower target-specific command only when the change affects actual configuration behavior.
