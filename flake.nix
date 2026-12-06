@@ -108,6 +108,15 @@
       url = "github:nix-community/stylix/release-26.05";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    tgrab = {
+      url = "github:ryoppippi/tgrab";
+      inputs = {
+        flake-parts.follows = "flake-parts";
+        nixpkgs.follows = "nixpkgs-unstable";
+        repo-hooks.inputs.nixpkgs.follows = "nixpkgs-unstable";
+        treefmt-nix.follows = "treefmt-nix";
+      };
+    };
     trailofbits-skills = {
       url = "github:trailofbits/skills";
       flake = false;

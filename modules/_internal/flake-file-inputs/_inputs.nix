@@ -104,6 +104,21 @@
     flake = false;
   };
 
+  # CLI that fetches YouTube transcripts and Twitter/X and Bluesky post text,
+  # installed by the shared AI module alongside the bundled tgrab skill. Its
+  # cachix cache is not trusted (see modules/shared/_cache-list.nix), so it
+  # builds locally; follow our pins to avoid a second nixpkgs and flake-parts
+  # in the lock, including repo-hooks' (a dev-only input).
+  tgrab = {
+    url = lib.mkDefault "github:ryoppippi/tgrab";
+    inputs = {
+      flake-parts.follows = lib.mkDefault "flake-parts";
+      nixpkgs.follows = lib.mkDefault "nixpkgs-unstable";
+      repo-hooks.inputs.nixpkgs.follows = lib.mkDefault "nixpkgs-unstable";
+      treefmt-nix.follows = lib.mkDefault "treefmt-nix";
+    };
+  };
+
   # Consume OMP's package and Home Manager module without overriding its
   # nixpkgs pin, so it builds against upstream's tested dependency set.
   oh-my-pi = {
