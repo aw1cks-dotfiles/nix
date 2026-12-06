@@ -544,7 +544,7 @@ The protected target branch is the approved baseline; `.github/skill-inputs.json
 The reporter guards the default branch's inventory plus any sources the PR head's inventory adds; the default branch's owner/repo wins for names it already lists, so a PR cannot redirect an existing source.
 A PR that adds a skill source must list it in the inventory. A guarded input absent from one side's lock is an addition or removal: it needs the same approval, and its artifact diffs the present tree against the empty tree.
 Unchanged contents allow ordinary maintenance to proceed without review or a PR comment, even if revisions change. If changes are reverted, the reporter removes its previous review comments.
-Changed contents leave the required `skill-input-review` commit status pending and skip host builds before Nix installation.
+Changed contents leave the required `skill-input-review` commit status pending, and the host builds wait for a [`ci-approval`](#manual-ci-approval) run approval before Nix installation.
 For changed contents, the trusted default-branch reporter maintains one concise PR comment with approval guidance, upstream two-SHA diff links, and a link to the Actions artifact containing the complete exact two-tree upstream diff.
 Review the diff, then use GitHub **Approve** on the current PR head with a human account having write, maintain, or admin access.
 Bot reviews, PR-author reviews, read-only collaborators, dismissed/superseded decisions, and approvals of an older head cannot authorize changed contents.
@@ -560,6 +560,23 @@ The host flake check still uses `--no-update-lock-file`.
 
 `checks.<system>.agent-skill-input-gate` covers content identity, source validation, current-head human reviews, dismissal/precedence, paginated API results, stale-head races, reporting failures, and review-comment ownership/cleanup.
 These are repository CI checks; downstream overrides do not inherit this approval policy.
+
+#### Manual CI approval
+
+CI runs for pull requests into any branch. When the gate doesn't authorize a run, its `ci-approval` job waits on the `ci-approval` environment, and the host builds start only after a maintainer approves it under **Review deployments** on the run. That covers two cases:
+
+- **Stacked PRs**, whose base isn't `main`. The skill baseline is `main`'s lock, and a stacked base can carry unreviewed inputs, so the gate never authorizes them by itself, even with no changes against their base. Their `skill-input-review` status stays pending ("Stacked PR") until they target `main` and a new push or review re-evaluates them; retargeting alone doesn't rerun CI.
+- **Unreviewed skill input changes** on a PR into `main`, to build before reviewing. Approving the run doesn't approve the inputs: merging still needs the review above.
+
+Each push or review starts a new run that needs its own approval; a push cancels the waiting run. The environment uses `deployment: false`, so approvals add no deployments to the PR timeline. The job then checks the run's approval history and fails unless a human with write access approved the `ci-approval` environment: GitHub creates a referenced environment that doesn't exist with no reviewers, which would otherwise let the builds run unapproved.
+
+The environment needs required reviewers, with self-review allowed so a sole maintainer can approve their own runs, and no branch policy, since pull request runs use `refs/pull/<n>/merge`:
+
+```bash
+gh api -X PUT repos/aw1cks-dotfiles/nix/environments/ci-approval --input - <<EOF
+{"reviewers": [{"type": "User", "id": $(gh api users/aw1cks -q .id)}], "prevent_self_review": false}
+EOF
+```
 
 #### Required-check rollout
 

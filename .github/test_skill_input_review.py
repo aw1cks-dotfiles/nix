@@ -48,6 +48,7 @@ class State(REVIEW.GitHub):
         self.statuses = []
         self.roles = {"maintainer": "admin", "author": "admin", "visitor": "read"}
         self.permission_error = False
+        self.run_approvals = []
 
     def request(self, path, method="GET", data=None):
         url = urlsplit(path)
@@ -75,6 +76,8 @@ class State(REVIEW.GitHub):
             if self.permission_error:
                 raise REVIEW.ReviewError("Permission lookup unavailable")
             return {"permission": self.roles.get(suffix.split("/")[1], "read")}
+        if suffix == "actions/runs/1/approvals":
+            return deepcopy(self.run_approvals)
         if suffix.startswith("statuses/") and method == "POST":
             self.statuses.append((suffix.split("/")[1], deepcopy(data)))
             return data
@@ -311,3 +314,43 @@ def test_artifact_creation_failure_revokes_existing_success(state, tmp_path, mon
     with pytest.raises(OSError):
         REVIEW.report(state, relay(state, [{"number": 17}]), "workflow_run", "1", selected=17)
     assert state.statuses[-1][1]["state"] == "error"
+
+
+def stack(state):
+    state.current["base"]["ref"] = "feat/lower"
+    # No skill input changes relative to the stacked base.
+    state.locks[HEAD] = deepcopy(state.locks[BASE])
+
+
+def test_stacked_pull_request_needs_run_approval_even_without_changes(state, tmp_path, monkeypatch):
+    output = tmp_path / "output"
+    monkeypatch.setenv("GITHUB_OUTPUT", str(output))
+    stack(state)
+    REVIEW.gate(state, {"pull_request": state.current}, "pull_request")
+    assert output.read_text().splitlines()[-1] == "approved=false"
+
+
+def test_stacked_pull_request_review_status_stays_pending(state, tmp_path, monkeypatch):
+    monkeypatch.setattr(REVIEW, "SELF_APPROVERS", frozenset({"author"}))
+    stack(state)
+    state.reviews = [approval()]
+    assert report(state, tmp_path) == "pending"
+    assert state.comments == []
+
+
+def run_approval(login="maintainer", kind="User", environment=REVIEW.APPROVAL_ENVIRONMENT, decision="approved"):
+    return {"state": decision, "user": {"login": login, "type": kind},
+            "environments": [{"name": environment}]}
+
+
+def test_run_approval_needs_a_writer_approving_the_ci_environment(state):
+    with pytest.raises(REVIEW.ReviewError):
+        REVIEW.run_approval(state, "1")
+    for entry in (run_approval("visitor"), run_approval("automation[bot]", "Bot"),
+                  run_approval(environment="binary-cache"), run_approval(decision="rejected")):
+        state.run_approvals = [entry]
+        with pytest.raises(REVIEW.ReviewError):
+            REVIEW.run_approval(state, "1")
+    # GitHub lets the author approve their own run, unlike their own PR.
+    state.run_approvals = [run_approval("author")]
+    REVIEW.run_approval(state, "1")
