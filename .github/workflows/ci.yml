@@ -13,7 +13,12 @@ permissions:
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   # Let trusted main builds finish seeding the cache; superseded PRs can stop.
-  cancel-in-progress: ${{ github.event_name != 'push' }}
+  # A comment-only review (including a review-thread reply) can't change the
+  # skill gate, so its run queues behind the current one instead of cancelling
+  # it. Its jobs still run: a skipped job reports success under the same
+  # required check name, which could hide the real run's result.
+  # (github.event.review is unset for pull_request events, so they still cancel.)
+  cancel-in-progress: ${{ github.event_name != 'push' && github.event.review.state != 'commented' }}
 jobs:
   skill-input-gate:
     runs-on: ubuntu-latest
