@@ -847,11 +847,24 @@ The current identity model is `aw1cks.identities`, not older `aw1cks.user.*` ter
 
 `modules/schema/identity.nix` defines:
 
-- `aw1cks.identities.<name>` entries with `fullName`, `email`, `username`, optional `homeDirectory`, and `authorizedKeys`
+- `aw1cks.identities.<name>` entries with `fullName`, `email`, `username`, optional `homeDirectory`, `authorizedKeys`, `passwordlessSudo`, and `network`
 - `aw1cks.identity.default` as the default selected identity name
 - `aw1cks.identity.selected` as the resolved default identity entry
 
+An identity's `network` describes where that identity's machines live:
+
+- `network.tailnetDomain`: the tailnet's MagicDNS suffix, for example `example.ts.net`
+- `network.domains`: the DNS domains its hosts live in, in lookup order, without the tailnet domain
+
+Constructors pass the selected identity to NixOS, nix-darwin and Home Manager modules (embedded and standalone) as the `identity` module argument.
+
 Hosts can also opt into a specific identity with `hostFacts.identity`.
+
+Machine behaviour derived from an identity applies only to hosts whose facts name it with `identity = "<name>"`.
+A host that falls back to `aw1cks.identity.default` still gets the identity's user, home directory and keys, but no derived `tailnetHost` and no passwordless sudo.
+This keeps a downstream host that reuses the default identity from silently inheriting another machine's tailnet or sudo policy.
+
+- `passwordlessSudo`: NixOS hosts naming the identity default `security.sudo.wheelNeedsPassword` to `false`; every key in `authorizedKeys` then gets root there. `personal` sets it.
 
 Constructor resolution is:
 
@@ -884,14 +897,17 @@ Optional shared metadata includes fields such as:
   user = "...";
   homeDirectory = "...";
   hostName = "...";
-  tailnetHost = "my-host.example.ts.net"; # optional full Tailscale HTTPS hostname
+  tailnetHost = "my-host.example.ts.net"; # optional; derived when the identity has a tailnet
   tags = [ ... ];
 }
 ```
 
 `tailnetHost` is machine metadata used by the opt-in Tailscale Serve and Darwin
-Tailscale.app modules to check node identity. Hosts not using these modules do
-not need it.
+Tailscale.app modules to check node identity. When the host's facts name an
+identity that sets `network.tailnetDomain`, constructors derive it as
+`<hostName>.<tailnetDomain>`, using the configuration name when `hostName` is
+unset (the host part for standalone Home Manager). Set it in facts only for a
+host whose tailnet name differs.
 
 Facts are for safe shared metadata only.
 

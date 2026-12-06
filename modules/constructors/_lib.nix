@@ -60,16 +60,39 @@ rec {
   constructorArgsFor =
     {
       hostFacts,
+      identity,
       target,
     }:
     if target == "home-manager" then
       {
-        extraSpecialArgs = { inherit hostFacts; };
+        extraSpecialArgs = { inherit hostFacts identity; };
       }
     else
       {
-        specialArgs = { inherit hostFacts; };
+        specialArgs = { inherit hostFacts identity; };
       };
+
+  # Facts derived from the selected identity. Explicit facts always win.
+  # Identity-derived machine behaviour only applies when the facts name the
+  # identity: a host that merely falls back to the default identity keeps the
+  # library's neutral defaults.
+  derivedFactsFor =
+    {
+      hostFacts,
+      identity,
+      hostName,
+    }:
+    let
+      tailnetDomain = if hostFacts ? identity then identity.network.tailnetDomain else null;
+    in
+    hostFacts
+    // (if hostName == null then { } else { inherit hostName; })
+    // (
+      if hostFacts ? tailnetHost || tailnetDomain == null || hostName == null then
+        { }
+      else
+        { tailnetHost = "${hostName}.${tailnetDomain}"; }
+    );
 
   configuredPkgsFor =
     {

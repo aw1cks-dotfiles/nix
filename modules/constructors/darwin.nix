@@ -54,12 +54,18 @@ in
       home ? null,
     }:
     let
-      hostFacts = xlib.hostFactsFor {
+      factsEntry = xlib.hostFactsFor {
         inherit facts name;
         target = "darwin";
       };
       identity = xlib.selectedIdentityFor {
-        inherit config hostFacts;
+        inherit config;
+        hostFacts = factsEntry;
+      };
+      hostFacts = xlib.derivedFactsFor {
+        hostFacts = factsEntry;
+        inherit identity;
+        hostName = factsEntry.hostName or name;
       };
       resolvedSystem = if system != null then system else hostFacts.system;
       resolvedUser = if user != null then user else hostFacts.user or identity.username;
@@ -81,7 +87,7 @@ in
       };
       inherit
         (xlib.constructorArgsFor {
-          inherit hostFacts;
+          inherit hostFacts identity;
           target = "darwin";
         })
         specialArgs
@@ -133,7 +139,7 @@ in
           users.users.${resolvedUser}.home = lib.mkDefault resolvedHomeDirectory;
         })
         (lib.mkIf (home != null && resolvedUser != null && resolvedHomeDirectory != null) {
-          home-manager.extraSpecialArgs = { inherit hostFacts; };
+          home-manager.extraSpecialArgs = { inherit hostFacts identity; };
           home-manager.users.${resolvedUser} = xlib.mkHomeUserModule {
             inherit resolvedUser resolvedHomeDirectory;
             imports =

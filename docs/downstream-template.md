@@ -367,7 +367,8 @@ without importing any AI configuration:
 }
 ```
 
-The matching host facts must supply `tailnetHost`. Endpoints proxy private
+The machine needs a `tailnetHost`: constructors derive it from `hostName` and
+the identity's `network.tailnetDomain`, or the host facts set it. Endpoints proxy private
 HTTPS roots to HTTP on `127.0.0.1`; the backend service has its own lifecycle.
 Endpoint names are Nix composition keys. Different modules contribute entries
 to this registry; set an entry's `enable = false` to omit it without stopping its
@@ -502,8 +503,9 @@ does not install a second daemon or migrate node identity:
 ```
 
 The desktop Homebrew configuration already installs `tailscale-app`. Other
-consumers must install the Standalone app themselves. The machine facts must
-provide matching `hostName` and `tailnetHost`; the node name is not repeated in
+consumers must install the Standalone app themselves. The machine needs a
+matching `hostName` and `tailnetHost` (derived from the identity's tailnet
+unless facts set it); the node name is not repeated in
 the host composition. Only `mbp` enables this preference module here.
 
 Enabling the module also puts a `tailscale` executable on the system PATH.
