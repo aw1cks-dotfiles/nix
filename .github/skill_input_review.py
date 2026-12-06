@@ -18,7 +18,7 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import quote, urlencode, urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
-from skill_input_gate import evaluate
+from skill_input_gate import _WRITERS, evaluate
 
 
 MARKER = "<!-- skill-input-review -->"
@@ -32,6 +32,9 @@ SOURCE_PART = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]*\Z")
 # could otherwise never merge one. Every other author, Renovate included,
 # still needs an approving review from someone else.
 SELF_APPROVERS = frozenset({"aw1cks"})
+# Environment whose required reviewers let a maintainer run CI that the skill
+# gate didn't authorize: stacked PRs and unreviewed skill input changes.
+APPROVAL_ENVIRONMENT = "ci-approval"
 
 
 class ReviewError(Exception):
@@ -210,14 +213,48 @@ def gate(api, event, event_name):
         raise ReviewError("gate requires a pull_request or pull_request_review event")
     event_pull = event["pull_request"]
     pull = api.pull(number_value(event_pull["number"]))
-    if pull["state"] != "open" or pull["base"].get("ref") != "main" or sha_value(event_pull["head"]["sha"]) != sha_value(pull["head"]["sha"]):
-        raise ReviewError("Stale, closed, or non-main pull request event; builds are not authorized")
+    if pull["state"] != "open" or sha_value(event_pull["head"]["sha"]) != sha_value(pull["head"]["sha"]):
+        raise ReviewError("Stale or closed pull request event; builds are not authorized")
+    if pull["base"].get("ref") != "main":
+        # main's lock is the reviewed baseline, and a stacked base can carry
+        # unreviewed inputs, so only a maintainer's run approval authorizes it.
+        print(f"Stacked on {safe_text(pull['base'].get('ref'))}; builds need a {APPROVAL_ENVIRONMENT} approval.")
+        return
     result = evaluate_pull(api, pull, pull_sources(api, pull, load_sources()))
     if not same_snapshot(pull, api.pull(pull["number"])):
         raise ReviewError("Pull request changed during evaluation; builds are not authorized")
     write_output(result["approved"])
-    print("Skill inputs approved for current head." if result["approved"] else "Skill input changes await a human Approve review on the current PR head.")
+    print("Skill inputs approved for current head." if result["approved"] else f"Skill input changes await a human Approve review on the current PR head, or a {APPROVAL_ENVIRONMENT} approval to build first.")
     print(json.dumps(result, sort_keys=True))
+
+
+def run_approval(api, run_id):
+    """Fail unless a human with write access approved this run's environment.
+
+    GitHub creates a referenced environment that doesn't exist with no
+    reviewers, and its job then runs unapproved; this keeps that fail-closed.
+    """
+    if not run_id.isdecimal():
+        raise ReviewError("GITHUB_RUN_ID must be numeric")
+    entries = api.request(api.path(f"actions/runs/{run_id}/approvals"))
+    if not isinstance(entries, list) or any(not isinstance(entry, dict) for entry in entries):
+        raise ReviewError("Run approval history is malformed")
+    approvers = set()
+    for entry in entries:
+        environments = entry.get("environments")
+        if entry.get("state") != "approved" or not isinstance(environments, list):
+            continue
+        if not any(isinstance(environment, dict) and environment.get("name") == APPROVAL_ENVIRONMENT for environment in environments):
+            continue
+        user = entry.get("user")
+        if not isinstance(user, dict) or user.get("type") != "User":
+            continue
+        login = user.get("login")
+        if isinstance(login, str) and login and collaborator_permission(api, login) in _WRITERS:
+            approvers.add(login)
+    if not approvers:
+        raise ReviewError(f"No maintainer approved this run's {APPROVAL_ENVIRONMENT} environment; it must require reviewers")
+    print(f"CI run approved by {safe_text(', '.join(sorted(approvers)))}.")
 
 
 def report_numbers(api, event, event_name):
@@ -396,7 +433,11 @@ def report_pull(api, number, sources, run_url, patch_path):
         if pull["state"] != "open":
             return
         if pull["base"].get("ref") != "main":
-            raise ReviewError("Skill review only authorizes pull requests targeting main")
+            # Approval is relative to main's lock. Hold the status until the PR
+            # targets main and a new run (push or review) re-evaluates it.
+            publish_status(api, number, pull, "pending", "Stacked PR: skill inputs are reviewed once it targets main.", run_url)
+            print(f"PR #{number}: stacked, not evaluated")
+            return
         # Clear earlier success before any fallible policy/diff processing.
         publish_status(api, number, pull, "pending", "Evaluating current skill input review.", run_url)
         trusted = load_sources() if sources is None else sources
@@ -494,13 +535,16 @@ def report(api, event, event_name, run_id, selected=None):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=("gate", "route", "report"))
+    parser.add_argument("command", choices=("gate", "route", "report", "approval"))
     parser.add_argument("--pull", type=int, help="Report only this routed PR")
     arguments = parser.parse_args(argv)
     try:
         if arguments.command == "gate":
             write_output(False)
         api = GitHub(os.environ["GH_REPO"], os.environ["GH_TOKEN"], os.environ.get("GITHUB_SERVER_URL", "https://github.com"))
+        if arguments.command == "approval":
+            run_approval(api, os.environ["GITHUB_RUN_ID"])
+            return 0
         event = read_json(os.environ["GITHUB_EVENT_PATH"])
         event_name = os.environ["GITHUB_EVENT_NAME"]
         if arguments.command == "gate":
