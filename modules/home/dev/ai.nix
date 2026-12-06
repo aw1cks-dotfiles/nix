@@ -13,6 +13,12 @@ in
     }:
     let
       cfg = config.modules.ai;
+      # tgrab's flake exports only some systems; absent ones must not fail evaluation.
+      tgrabPackage =
+        let
+          packages = inputs.tgrab.packages.${pkgs.stdenv.hostPlatform.system} or { };
+        in
+        if cfg.tgrab.enable then packages.default or null else null;
       skills = import ./_skills.nix { inherit inputs lib pkgs; };
       lspDefaults = import ./files/agents/omp/_lsp.nix;
       mkModelTierOption =
@@ -155,6 +161,16 @@ in
           type = lib.types.path;
           readOnly = true;
           description = "Derived flat directory of selected agent skills, exposed for downstream consumers.";
+        };
+
+        tgrab.enable = lib.mkOption {
+          type = lib.types.bool;
+          default = true;
+          description = ''
+            Install the tgrab CLI (YouTube transcripts, Twitter/X and Bluesky
+            post text) and select the bundled `builtin/tgrab` skill that points
+            agents at it. Has no effect on systems tgrab does not support.
+          '';
         };
 
         omp = lib.mkOption {
@@ -523,12 +539,16 @@ in
           }
         ];
         modules.ai.skills.select =
-          skills.defaultSelect ++ lib.optional config.programs.estus.enable "estus/*";
+          skills.defaultSelect
+          ++ lib.optional config.programs.estus.enable "estus/*"
+          # The skill only makes sense when the binary is on PATH.
+          ++ lib.optional (tgrabPackage == null) "-builtin/tgrab";
         modules.ai.skillsSource = skills.build cfg.skills;
 
         home.packages = [
           pkgs.llm-agents.claude-code
-        ];
+        ]
+        ++ lib.optional (tgrabPackage != null) tgrabPackage;
 
         programs.mcp = cfg.mcp;
         programs.omp = lib.mkMerge [

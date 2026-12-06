@@ -288,6 +288,21 @@
         "type": "github"
       }
     },
+    "crane_3": {
+      "locked": {
+        "lastModified": 1775839657,
+        "narHash": "sha256-SPm9ck7jh3Un9nwPuMGbRU04UroFmOHjLP56T10MOeM=",
+        "owner": "ipetkov",
+        "repo": "crane",
+        "rev": "7cf72d978629469c4bd4206b95c402514c1f6000",
+        "type": "github"
+      },
+      "original": {
+        "owner": "ipetkov",
+        "repo": "crane",
+        "type": "github"
+      }
+    },
     "crds-catalog": {
       "flake": false,
       "locked": {
@@ -624,6 +639,22 @@
         "owner": "GNOME",
         "repo": "gnome-shell",
         "rev": "ef02db02bf0ff342734d525b5767814770d85b49",
+        "type": "github"
+      }
+    },
+    "hk": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796310480,
+        "narHash": "sha256-KWrqYynolO7cvvqllx7fghaeuw/FdN1sfQBlAYX1e08=",
+        "owner": "jdx",
+        "repo": "hk",
+        "rev": "79931d1a72a0e20529e3dd1ab0c7979b6b41d0bc",
+        "type": "github"
+      },
+      "original": {
+        "owner": "jdx",
+        "repo": "hk",
         "type": "github"
       }
     },
@@ -1356,6 +1387,27 @@
         "type": "github"
       }
     },
+    "repo-hooks": {
+      "inputs": {
+        "hk": "hk",
+        "nixpkgs": [
+          "nixpkgs-unstable"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796402367,
+        "narHash": "sha256-rqWAm89l+zjjXWaSN6ayzzutTR0FapVOvdLoMSIo5+k=",
+        "owner": "x-ryoppippi",
+        "repo": "repo-hooks.nix",
+        "rev": "86415951316949aa0ae1c604314d41791b14a733",
+        "type": "github"
+      },
+      "original": {
+        "owner": "x-ryoppippi",
+        "repo": "repo-hooks.nix",
+        "type": "github"
+      }
+    },
     "rewrite-rs-skills": {
       "flake": false,
       "locked": {
@@ -1405,6 +1457,7 @@
         "rewrite-rs-skills": "rewrite-rs-skills",
         "rust-overlay": "rust-overlay_2",
         "stylix": "stylix",
+        "tgrab": "tgrab",
         "trailofbits-skills": "trailofbits-skills",
         "treefmt-nix": "treefmt-nix_5",
         "zen-browser": "zen-browser"
@@ -1443,6 +1496,27 @@
         "owner": "oxalica",
         "repo": "rust-overlay",
         "rev": "5543c39be2dcdd4e126736a764789e7ed7af4f74",
+        "type": "github"
+      },
+      "original": {
+        "owner": "oxalica",
+        "repo": "rust-overlay",
+        "type": "github"
+      }
+    },
+    "rust-overlay_3": {
+      "inputs": {
+        "nixpkgs": [
+          "tgrab",
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1775963625,
+        "narHash": "sha256-OmwF0Rd/HDbEGC0ZcBS2jPMvmCcn3HDqUypjXrR7KfM=",
+        "owner": "oxalica",
+        "repo": "rust-overlay",
+        "rev": "573a61faa8ec910a6b8576cc3c145844245574f3",
         "type": "github"
       },
       "original": {
@@ -1671,6 +1745,35 @@
       "original": {
         "owner": "nix-systems",
         "repo": "default",
+        "type": "github"
+      }
+    },
+    "tgrab": {
+      "inputs": {
+        "crane": "crane_3",
+        "flake-parts": [
+          "flake-parts"
+        ],
+        "nixpkgs": [
+          "nixpkgs-unstable"
+        ],
+        "repo-hooks": "repo-hooks",
+        "rust-overlay": "rust-overlay_3",
+        "treefmt-nix": [
+          "treefmt-nix"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796427830,
+        "narHash": "sha256-XPtwZB/qetyfbBzcSriXP6jYGtNI2sQI6vTCeqeu7/A=",
+        "owner": "ryoppippi",
+        "repo": "tgrab",
+        "rev": "a512f34f0f8fafa9ac7e7db017353884c60987d2",
+        "type": "github"
+      },
+      "original": {
+        "owner": "ryoppippi",
+        "repo": "tgrab",
         "type": "github"
       }
     },

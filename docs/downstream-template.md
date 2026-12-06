@@ -141,7 +141,11 @@ The library records the revisions and content hashes of all six skill sources in
 - `low-level-dev-skills`: [low-level development skills](https://github.com/mohitmishra786/low-level-dev-skills), exposed as `lowlevel/<name>`
 - `rewrite-rs-skills`: [Rust engineering skills](https://github.com/rewrite-rs/skills), exposed as `rewrite/<name>`
 - `trailofbits-skills`: [security and testing skills](https://github.com/trailofbits/skills), exposed as `trailofbits/<name>`
-- Bundled skills, including `context7`, `git-workflow`, and `git-history-hygiene`, use `builtin/<name>`; namespace prefixes are selectors, not installed directory names
+- Bundled skills, including `context7`, `git-workflow`, `git-history-hygiene`, and `tgrab`, use `builtin/<name>`; namespace prefixes are selectors, not installed directory names
+
+The AI module installs the `tgrab` CLI from the `tgrab` flake input and selects the bundled `tgrab` skill that points agents at it.
+Set `modules.ai.tgrab.enable = false` to skip both. On systems the input does not export (for example `x86_64-darwin`) neither is installed.
+Downstreams must declare the `tgrab` input; regenerating with flake-file does this. Its cachix cache is not trusted, so tgrab builds locally.
 
 `modules/home/dev/_skills-policy.nix` is the explicit reviewed inventory for low-level, rewrite-rs, and Trail of Bits skills.
 New upstream siblings do not enter those collections automatically; a missing reviewed path fails evaluation rather than silently reducing coverage.

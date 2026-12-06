@@ -60,6 +60,7 @@
         rewrite-rs-skills.follows = "rewrite-rs-skills";
         rust-overlay.follows = "rust-overlay";
         stylix.follows = "stylix";
+        tgrab.follows = "tgrab";
         trailofbits-skills.follows = "trailofbits-skills";
         treefmt-nix.follows = "treefmt-nix";
         zen-browser.follows = "zen-browser";
@@ -129,6 +130,15 @@
     stylix = {
       url = "github:nix-community/stylix/release-26.05";
       inputs.nixpkgs.follows = "nixpkgs";
+    };
+    tgrab = {
+      url = "github:ryoppippi/tgrab";
+      inputs = {
+        flake-parts.follows = "flake-parts";
+        nixpkgs.follows = "nixpkgs-unstable";
+        repo-hooks.inputs.nixpkgs.follows = "nixpkgs-unstable";
+        treefmt-nix.follows = "treefmt-nix";
+      };
     };
     trailofbits-skills = {
       url = "github:trailofbits/skills/149d7b21f4067765b82e67029730b42d228ef4b4";
