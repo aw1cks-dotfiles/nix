@@ -3,8 +3,9 @@ on:
   push:
     branches:
       - main
+  # Every base branch: a stacked PR builds once a maintainer approves the run
+  # (see the ci-approval job).
   pull_request:
-    branches: [main]
   pull_request_review:
     types: [submitted, edited, dismissed]
 permissions:
@@ -25,8 +26,11 @@ jobs:
     outputs:
       approved: ${{ github.event_name == 'push' || steps.gate.outputs.approved == 'true' }}
     steps:
+      # The default branch's script, as in skill-input-review.yml: it only
+      # calls the API, so a PR's copy has nothing to add.
       - uses: actions/checkout@v7
         with:
+          ref: ${{ github.event.repository.default_branch }}
           persist-credentials: false
       - name: Check current skill approval
         id: gate
@@ -35,10 +39,36 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
         run: python3 .github/skill_input_review.py gate
+  # Runs the gate didn't authorize (stacked PRs, unreviewed skill input
+  # changes) wait here until a maintainer approves them. Approval only lets
+  # the builds run; merging still needs the skill-input-review status.
+  ci-approval:
+    needs: skill-input-gate
+    if: needs.skill-input-gate.outputs.approved != 'true'
+    runs-on: ubuntu-latest
+    environment:
+      name: ci-approval
+      deployment: false
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      # The default branch's script, so a PR can't replace this check.
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+      - name: Confirm a maintainer approved this run
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: python3 .github/skill_input_review.py approval
   check:
     name: host-check (${{ matrix.system }})
-    needs: skill-input-gate
-    if: needs.skill-input-gate.outputs.approved == 'true'
+    needs: [skill-input-gate, ci-approval]
+    # ci-approval is skipped when the gate approves, so don't require it to succeed.
+    if: >-
+      !cancelled() && needs.skill-input-gate.result == 'success' && (needs.skill-input-gate.outputs.approved == 'true' || needs.ci-approval.result == 'success')
     runs-on: ${{ matrix.runner }}
     strategy:
       fail-fast: false
