@@ -256,33 +256,39 @@ There are no migration apps or marker requirements, and no compatibility symlink
 
 ## Estus
 
-The shared AI module imports the upstream [Estus](https://github.com/aw1cks/estus) Home Manager module, so `programs.estus` exists wherever `modules.home.ai` (and so the `developer` profile) is used.
-It is off by default.
-Do not also import `inputs.estus.homeModules.default` yourself: a second import declares the options twice.
+The shared AI module imports `aw1cks.modules.home.estus`, which wraps the upstream [Estus](https://github.com/aw1cks/estus) Home Manager module, so `programs.estus` exists wherever `modules.home.ai` (and so the `developer` profile) is used.
+It is off by default; `mbp` and `desktop` enable it.
+Importing `inputs.estus.homeModules.default` yourself as well is harmless: upstream keys the module, so the module system loads it once.
+
+On a constructor-built host whose facts name an identity, `programs.estus.enable = true` makes the module fill in `programs.estus.settings` from that identity's network. It reads only facts and identities, never another host's evaluated configuration:
+
+- **Targets:** every other NixOS host whose facts name the same identity, by bare name (the [SSH client configuration](#ssh-client-configuration) resolves it), plus each `network.ssh.hosts` entry whose `estus.enable` is true (the default). A registry entry's `estus.settings` merges into its `[targets.<name>]` table and `estus.python` sets its interpreter; Estus's default is `/usr/bin/python3`. A host never targets itself.
+- **Tools:** every reviewed catalog tool that needs no site policy, and the systemd tools (`observe_systemd_unit`, `observe_systemd_unit_dependencies`, `inspect_systemd_unit_config`, `preview_systemd_service`, `change_systemd_unit`, `change_systemd_runtime_limits`, `change_systemd_signal`) when the identity's `network.estus.allowedUnits` lists any units. Estus applies one allowlist to every target of a tool, so the list is network-wide: a listed unit is allowed on every NixOS target that has it. Host files can each add their own units, and the lists merge; Estus accepts at most 32. Laboratory-only tools, tools whose policy isn't supplied, and `change_systemd_unit_file` (NixOS unit files are read-only) are not selected.
+- **Privileged route:** tools on the `automation:catalog` authority run as root through `sudo` at `/run/wrappers/bin/sudo`, using the generated SSH client config as the authority's replacement config. That route exists only for NixOS targets, so registry hosts get the ordinary tools. `capabilities.sudo` is set for that route; with no `[targets.<name>.sudo]` route it does not publish `exec_sudo`.
+- **NixOS targets:** the base NixOS role installs `python3`, and Estus uses `/run/current-system/sw/bin/python3`. The route also needs passwordless sudo for `wheel`, which hosts get from their identity's `passwordlessSudo`.
+
+The catalog authority does not inherit the SSH agent. Its login must work with a key file ssh can use without an agent, or set `automation.authorities.catalog.ssh_auth_sock`. Check the route with `estus --config ~/.config/estus/estus.toml doctor --target <host>` after switching.
+
+Explicit `programs.estus.settings` still merge on top, for example a `selection.deny` list or a per-target `max_tier`:
 
 ```nix
 {
-  programs.estus = {
-    enable = true;
-    settings = {
-      capabilities = { named = true; file_read = true; };
-      selection.presets = [ "linux-health" ];
-      targets.web-1.ssh_host = "web-1";
-      automation.targets.web-1.destination = "web-1";
-    };
+  programs.estus.settings = {
+    selection.deny = [ "change_host_reboot" ];
+    targets.dziewanna.max_tier = "inspect";
   };
 }
 ```
 
 `programs.estus.settings` is free-form TOML written to `$XDG_CONFIG_HOME/estus/estus.toml`, so every key in the [Estus configuration reference](https://github.com/aw1cks/estus/blob/main/docs/configuration.md) is available.
-With a target declared, Estus loads the file at build time and a rejected config fails the switch; set `programs.estus.validate = false` when `settings` names a file outside the store, such as `ssh.config_file`.
+Home Manager checks the file with `estus config check --no-path-checks` at build time, whether or not targets are declared, and a rejected config fails the switch, printing the generated `estus.toml`. The check skips only the existence of `ssh.config_file` and `ssh.executable`; set `programs.estus.validate = false` to turn it off.
 `programs.estus.package` selects the build, for example `inputs.estus.packages.${pkgs.stdenv.hostPlatform.system}.automation` for the one that ships an Ansible bundle.
-The package puts its own OpenSSH first on `PATH`; on macOS set `settings.ssh.executable = "/usr/bin/ssh"` to keep Apple's Keychain integration.
+On macOS upstream defaults `settings.ssh.executable` to Apple's `/usr/bin/ssh`, which keeps Keychain-backed keys and `UseKeychain`; elsewhere Estus uses the OpenSSH it ships.
 
 Enabling it also:
 
 - registers an `estus` stdio server in `programs.mcp.servers` (turn off with `programs.estus.mcp.enable = false`); extend that entry directly for `env` or other client fields
-- writes the server to OMP's `mcp.json` with a request `timeout` of `limits.max_timeout_secs + limits.connect_timeout_secs + 30` seconds (Estus defaults: 640 s), since OMP's 30 s default is below Estus's default operation deadline; set `programs.mcp.servers.estus.timeout` (milliseconds) to override it, which every `programs.mcp` client then receives
+- writes the server to OMP's `mcp.json` with a request `timeout` of `programs.estus.mcp.recommendedTimeoutMs`, which upstream derives as `limits.max_timeout_secs + 30` seconds (630 s by default), since OMP's 30 s default is below Estus's default operation deadline; set `programs.mcp.servers.estus.timeout` (milliseconds) to override it, which every `programs.mcp` client then receives
 - selects the `estus/*` agent skills
 
 Estus's own policy (`capabilities`, `max_tier`, `selection`, `require_preview`) is the enforced control; client approval prompts are a convenience on top.

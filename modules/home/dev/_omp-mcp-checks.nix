@@ -46,10 +46,7 @@ let
   defaults = home [ ];
   limited = home [
     {
-      programs.estus.settings.limits = {
-        max_timeout_secs = 120;
-        connect_timeout_secs = 5;
-      };
+      programs.estus.settings.limits.max_timeout_secs = 120;
     }
   ];
   explicit = home [ { programs.mcp.servers.estus.timeout = 42; } ];
@@ -70,7 +67,7 @@ pkgs.runCommand "omp-mcp-checks" { nativeBuildInputs = [ pkgs.python3 ]; } ''
       "type": "stdio",
       "command": "${estus}/bin/estus",
       "args": ["--config", "/build/omp-mcp-check/.config/estus/estus.toml"],
-      "timeout": (600 + 10 + 30) * 1000,
+      "timeout": (600 + 30) * 1000,
   }, estus
 
   # File-backed env values are read by a wrapper, never written as objects.
@@ -91,7 +88,7 @@ pkgs.runCommand "omp-mcp-checks" { nativeBuildInputs = [ pkgs.python3 ]; } ''
       "headers": {"CONTEXT7_API_KEY": "''${CONTEXT7_API_KEY}"},
   }, context7
 
-  assert servers("${mcpJson limited}")["estus"]["timeout"] == (120 + 5 + 30) * 1000
+  assert servers("${mcpJson limited}")["estus"]["timeout"] == (120 + 30) * 1000
   assert servers("${mcpJson explicit}")["estus"]["timeout"] == 42
   PY
   touch "$out"

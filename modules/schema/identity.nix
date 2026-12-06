@@ -89,6 +89,27 @@ let
                     default = null;
                     description = "SSH port of this host when it differs from `network.ssh.port`.";
                   };
+
+                  options.estus = {
+                    enable = lib.mkOption {
+                      type = lib.types.bool;
+                      default = true;
+                      description = "Whether hosts running Estus target this host.";
+                    };
+                    python = lib.mkOption {
+                      type = lib.types.nullOr lib.types.singleLineStr;
+                      default = null;
+                      description = "Absolute path to the host's Python 3 when it isn't Estus's default `/usr/bin/python3`.";
+                    };
+                    settings = lib.mkOption {
+                      type = lib.types.attrsOf lib.types.anything;
+                      default = { };
+                      example = {
+                        max_tier = "inspect";
+                      };
+                      description = "Extra keys for this host's `[targets.<name>]` table in the Estus config.";
+                    };
+                  };
                 }
               );
               default = { };
@@ -101,6 +122,19 @@ let
                 no entry.
               '';
             };
+          };
+
+          estus.allowedUnits = lib.mkOption {
+            type = lib.types.listOf (lib.types.strMatching "[A-Za-z0-9_@.:-]{1,128}");
+            default = [ ];
+            example = [ "murmur.service" ];
+            description = ''
+              systemd units Estus's systemd tools may inspect, restart or signal
+              on this network's NixOS hosts. Estus applies one allowlist to
+              every target of a tool, so a unit listed here is allowed on every
+              NixOS target that has it. Hosts can each contribute their own
+              units; the lists merge. Estus accepts at most 32.
+            '';
           };
         };
       };
