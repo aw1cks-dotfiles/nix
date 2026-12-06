@@ -25,6 +25,25 @@
       ];
       home.stateVersion = "25.11";
       modules.mpv.upscaling.enable = true;
+      # Carried over from the hand-written ~/.ssh/config: entries the network
+      # model doesn't describe. kikimora's entries return with that host.
+      modules.ssh.manualConfig = ''
+        Host desktop
+          ForwardAgent yes
+
+        Host nas
+          HostName 192.168.74.186
+          Port 22
+          User alex
+          IdentityFile ~/.ssh/id_ed25519
+          IdentitiesOnly yes
+
+        Host *
+          StrictHostKeyChecking accept-new
+          VisualHostKey yes
+      '';
+      # Also canonicalize names with up to three dots, as before.
+      programs.ssh.extraOptionOverrides.CanonicalizeMaxDots = "3";
       modules.ai.omp = {
         storage = "xdg";
         settings = {

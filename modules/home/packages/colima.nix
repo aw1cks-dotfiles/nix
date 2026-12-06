@@ -78,6 +78,16 @@
           "${pkgs.docker-compose}/libexec/docker/cli-plugins/docker-compose";
         home.file.".docker/cli-plugins/docker-buildx".source =
           "${pkgs.docker-buildx}/libexec/docker/cli-plugins/docker-buildx";
+
+        # With a managed ~/.ssh/config, include Colima's generated config
+        # ourselves. Colima checks only the first path of each `Include` line
+        # before trying to prepend its own, which fails on the read-only file,
+        # so this path must come first.
+        programs.ssh.includes = lib.mkIf config.programs.ssh.enable (
+          lib.mkBefore [
+            "~/.colima/ssh_config"
+          ]
+        );
       };
     };
 }
