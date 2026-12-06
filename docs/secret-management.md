@@ -332,12 +332,12 @@ let
 
   hosts = {
     mbp = "ssh-ed25519 AAAA...";
-    "alex@desktop" = "ssh-ed25519 AAAA...";
+    "alex@laptop" = "ssh-ed25519 AAAA...";
   };
 in
 {
   "example-token.age".publicKeys = admin ++ [ hosts.mbp ];
-  "desktop-wifi.age".publicKeys = admin ++ [ hosts."alex@desktop" ];
+  "laptop-wifi.age".publicKeys = admin ++ [ hosts."alex@laptop" ];
 }
 ```
 
@@ -530,7 +530,7 @@ This repo already includes agenix in the shared darwin constructor. Host SSH rec
 
 ### Standalone Home Manager
 
-This repo's standalone Home Manager hosts are keyed by configuration names such as `"alex@desktop"` and derive shared metadata from `hosts/facts.nix`.
+Standalone Home Manager hosts are keyed by configuration names such as `"alex@laptop"` and derive shared metadata from `hosts/facts.nix`. This repo has none of its own; the guidance applies to downstream repos.
 
 For this target, the least-privilege default is often:
 

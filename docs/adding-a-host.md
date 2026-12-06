@@ -128,12 +128,13 @@ Do not manually re-import role-derived profiles in host files unless you intenti
 
 ## 4. Standalone Home Manager NVIDIA Hosts
 
-Standalone Linux Home Manager hosts can opt into the shared NVIDIA contract:
+Standalone Linux Home Manager hosts can opt into the shared NVIDIA contract.
+This repo has none of its own; downstream repos use it, and `checks.x86_64-linux.standalone-home-contract` covers it:
 
 ```nix
 { ... }:
 {
-  configurations.home."alex@desktop" = {
+  configurations.home."alex@workstation" = {
     nvidia = {
       enable = true;
       pinFile = ./nvidia.json;
