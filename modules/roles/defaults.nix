@@ -1,6 +1,6 @@
 { lib, config, ... }:
 let
-  inherit (config.aw1cks) profiles;
+  inherit (config.aw1cks) modules profiles;
 in
 {
   options.aw1cks.roles = lib.mkOption {
@@ -30,7 +30,8 @@ in
       };
 
       nixos = {
-        base = [ ];
+        # Every NixOS host is a potential Estus target.
+        base = [ modules.nixos.estus-target ];
         roles = {
           desktop = [ profiles.nixos.desktop ];
           server = [ profiles.nixos.server ];

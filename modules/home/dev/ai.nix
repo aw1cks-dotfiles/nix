@@ -1,5 +1,8 @@
 # AI coding tools — from nix-upstream/modules/development/ai.nix
-{ inputs, ... }:
+{ inputs, config, ... }:
+let
+  estusModule = config.aw1cks.modules.home.estus;
+in
 {
   aw1cks.modules.home.ai =
     {
@@ -68,12 +71,6 @@
         xdg = config.xdg;
         inherit configRelative;
       };
-      # OMP's MCP request timeout defaults to 30s, below Estus's default
-      # operation deadline. Cover the longest operation Estus allows plus
-      # connection setup, unless the server entry sets its own `timeout`.
-      estusLimits = config.programs.estus.settings.limits or { };
-      estusTimeoutMs =
-        ((estusLimits.max_timeout_secs or 600) + (estusLimits.connect_timeout_secs or 10) + 30) * 1000;
       # Normalise servers as Home Manager's own clients do: drop unset fields,
       # resolve enabled/disabled, wrap file-backed env values, and add `type`.
       ompMcpServers = lib.mapAttrs (
@@ -86,14 +83,17 @@
           ];
         }
         // lib.optionalAttrs (name == "estus" && config.programs.estus.enable && !(server ? timeout)) {
-          timeout = estusTimeoutMs;
+          # OMP's MCP request timeout defaults to 30s, below Estus's default
+          # operation deadline; Estus publishes the timeout its clients need.
+          timeout = config.programs.estus.mcp.recommendedTimeoutMs;
         }
       ) (if config.programs.mcp.enable then config.programs.mcp.servers else { });
     in
     {
       # Defines `programs.estus`; inert unless enabled. When enabled, it
-      # registers Estus in `programs.mcp.servers` and selects its skills below.
-      imports = [ inputs.estus.homeModules.default ];
+      # registers Estus in `programs.mcp.servers`, targets the identity's
+      # other hosts (dev/estus.nix), and selects its skills below.
+      imports = [ estusModule ];
 
       options.modules.ai = {
         models = lib.mkOption {

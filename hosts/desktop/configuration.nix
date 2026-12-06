@@ -122,6 +122,8 @@ in
       home.stateVersion = "25.05";
       modules.mpv.upscaling.enable = true;
       modules.learnharness.enable = true;
+      # Targets the other personal NixOS hosts; see modules/home/dev/estus.nix.
+      programs.estus.enable = true;
     };
   };
 }

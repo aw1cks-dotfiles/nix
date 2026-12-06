@@ -1,21 +1,5 @@
 {
   "nodes": {
-    "advisory-db": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1795605030,
-        "narHash": "sha256-/PL/Q9MszGgd1mXpTSPFnEAxXOFXKEdgmADtUagkdKk=",
-        "owner": "rustsec",
-        "repo": "advisory-db",
-        "rev": "b9b8a3c2cb1f2a3c76ab17a551193568c9f8b7a4",
-        "type": "github"
-      },
-      "original": {
-        "owner": "rustsec",
-        "repo": "advisory-db",
-        "type": "github"
-      }
-    },
     "agenix": {
       "inputs": {
         "nixpkgs": [
@@ -364,18 +348,16 @@
     },
     "estus": {
       "inputs": {
-        "advisory-db": "advisory-db",
         "crane": "crane",
         "flake-parts": "flake-parts",
-        "nixpkgs": "nixpkgs",
-        "rust-overlay": "rust-overlay"
+        "nixpkgs": "nixpkgs"
       },
       "locked": {
-        "lastModified": 1796061940,
-        "narHash": "sha256-kj1aOzziZ1FiCqG7Ji1NAAR8dAjVnzv99CfsoMPdkBM=",
+        "lastModified": 1796579196,
+        "narHash": "sha256-zN4eAyiJWWyYzVU7x5QvQe4cS4yI/qou+CSpneRHlsY=",
         "owner": "aw1cks",
         "repo": "estus",
-        "rev": "e283e0472476b92fd91af194f195b90bf162aa2d",
+        "rev": "a0dbde2c8f24ffa1fcc32c68f2266f657cdaf636",
         "type": "github"
       },
       "original": {
@@ -1358,7 +1340,7 @@
         "nix-bun": "nix-bun",
         "nixpkgs": "nixpkgs_6",
         "nixpkgs-darwin-x64": "nixpkgs-darwin-x64",
-        "rust-overlay": "rust-overlay_2"
+        "rust-overlay": "rust-overlay"
       },
       "locked": {
         "lastModified": 1796246892,
@@ -1421,7 +1403,7 @@
         "noctalia": "noctalia",
         "oh-my-pi": "oh-my-pi",
         "rewrite-rs-skills": "rewrite-rs-skills",
-        "rust-overlay": "rust-overlay_3",
+        "rust-overlay": "rust-overlay_2",
         "stylix": "stylix",
         "trailofbits-skills": "trailofbits-skills",
         "treefmt-nix": "treefmt-nix_5",
@@ -1429,27 +1411,6 @@
       }
     },
     "rust-overlay": {
-      "inputs": {
-        "nixpkgs": [
-          "estus",
-          "nixpkgs"
-        ]
-      },
-      "locked": {
-        "lastModified": 1794388042,
-        "narHash": "sha256-rsskkiDNmuZGK6Xk3JvWUxWENjuX4Jf0hOSFYujGC0s=",
-        "owner": "oxalica",
-        "repo": "rust-overlay",
-        "rev": "0070500a3d72ade21323092e7bdd7125c5268482",
-        "type": "github"
-      },
-      "original": {
-        "owner": "oxalica",
-        "repo": "rust-overlay",
-        "type": "github"
-      }
-    },
-    "rust-overlay_2": {
       "inputs": {
         "nixpkgs": [
           "oh-my-pi",
@@ -1470,7 +1431,7 @@
         "type": "github"
       }
     },
-    "rust-overlay_3": {
+    "rust-overlay_2": {
       "inputs": {
         "nixpkgs": [
           "nixpkgs"

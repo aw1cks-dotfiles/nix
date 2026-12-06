@@ -44,6 +44,8 @@
       '';
       # Also canonicalize names with up to three dots, as before.
       programs.ssh.extraOptionOverrides.CanonicalizeMaxDots = "3";
+      # Targets the other personal NixOS hosts; see modules/home/dev/estus.nix.
+      programs.estus.enable = true;
       modules.ai.omp = {
         storage = "xdg";
         settings = {
