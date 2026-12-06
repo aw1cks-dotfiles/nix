@@ -47,9 +47,11 @@ Example standalone Home Manager host:
 For standalone Home Manager hosts, the facts key must match the configuration name and follow `user@host` or `user@host.domain`.
 
 If enabling `services.tailscale-serve` or the Darwin `services.tailscale-app`
-module, add `tailnetHost` to that machine's existing facts entry: its full
-Tailscale HTTPS hostname without a scheme, port, or trailing dot (for example
-`"my-host.example.ts.net"`). Import and enable the networking modules explicitly
+module, the machine needs a `tailnetHost`: its full Tailscale HTTPS hostname
+without a scheme, port, or trailing dot (for example `"my-host.example.ts.net"`).
+Constructors derive it as `<hostName>.<tailnetDomain>` from the identity's
+`network.tailnetDomain`; add `tailnetHost` to the facts entry only when the
+tailnet name differs. Import and enable the networking modules explicitly
 in host composition, not facts; the AI module does not import them. Both
 embedded and standalone Home Manager receive the machine's facts from the
 constructors. See [networking setup and lifecycle](./downstream-template.md#declarative-private-tailscale-serve).

@@ -140,12 +140,18 @@ in
       }:
       let
         meta = homeMetadata.${name};
-        hostFacts = xlib.hostFactsFor {
+        factsEntry = xlib.hostFactsFor {
           inherit facts name;
           target = "home";
         };
         identity = xlib.selectedIdentityFor {
-          inherit config hostFacts;
+          inherit config;
+          hostFacts = factsEntry;
+        };
+        hostFacts = xlib.derivedFactsFor {
+          hostFacts = factsEntry;
+          inherit identity;
+          hostName = factsEntry.hostName or meta.shortHost;
         };
         resolvedSystem = if system != null then system else hostFacts.system;
         resolvedUser = hostFacts.user or identity.username;
@@ -163,7 +169,7 @@ in
         };
         inherit
           (xlib.constructorArgsFor {
-            inherit hostFacts;
+            inherit hostFacts identity;
             target = "home-manager";
           })
           extraSpecialArgs

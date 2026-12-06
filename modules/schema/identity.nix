@@ -30,6 +30,44 @@ let
           default = [ ];
           description = "Public SSH authorized keys for this identity.";
         };
+
+        passwordlessSudo = lib.mkOption {
+          type = lib.types.bool;
+          default = false;
+          description = ''
+            Whether NixOS hosts whose facts name this identity let `wheel` use
+            sudo without a password. Every key in `authorizedKeys` then gets
+            root on those hosts.
+          '';
+        };
+
+        network = {
+          tailnetDomain = lib.mkOption {
+            type = lib.types.nullOr lib.types.singleLineStr;
+            default = null;
+            example = "example.ts.net";
+            description = ''
+              Tailscale MagicDNS suffix of this identity's tailnet. For hosts
+              whose facts name this identity, constructors derive
+              `hostFacts.tailnetHost` as `<hostName>.<tailnetDomain>` unless
+              the facts set it. Identities shared across machines on different
+              tailnets should leave it null.
+            '';
+          };
+
+          domains = lib.mkOption {
+            type = lib.types.listOf lib.types.singleLineStr;
+            default = [ ];
+            example = [
+              "lan.example.org"
+              "example.org"
+            ];
+            description = ''
+              DNS domains this identity's hosts live in, in lookup order. The
+              tailnet domain is not repeated here.
+            '';
+          };
+        };
       };
     }
   );
@@ -65,6 +103,15 @@ in
         "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINGYXIhWcC1V+NetYoa+UPGKX/FcsZQLwxsp3KseIj+/ alex@mbp14"
         "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJrYpgDNA0hK9t6DcrbKpshpEV5XFIoSpxG0hMF+Xk1t phone"
       ];
+      passwordlessSudo = lib.mkDefault true;
+      network = {
+        tailnetDomain = lib.mkDefault "gentoo-boa.ts.net";
+        domains = lib.mkDefault [
+          "lp.awicks.io"
+          "lf.awicks.io"
+          "pub.awicks.io"
+        ];
+      };
     };
 
     identity.selected =

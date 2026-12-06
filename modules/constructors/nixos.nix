@@ -55,14 +55,20 @@ in
       home ? null,
     }:
     let
-      hostFacts = xlib.hostFactsFor {
+      factsEntry = xlib.hostFactsFor {
         inherit facts name;
         target = "nixos";
       };
-      resolvedSystem = if system != null then system else hostFacts.system;
       identity = xlib.selectedIdentityFor {
-        inherit config hostFacts;
+        inherit config;
+        hostFacts = factsEntry;
       };
+      hostFacts = xlib.derivedFactsFor {
+        hostFacts = factsEntry;
+        inherit identity;
+        hostName = factsEntry.hostName or name;
+      };
+      resolvedSystem = if system != null then system else hostFacts.system;
       resolvedUser = if user != null then user else hostFacts.user or identity.username;
       resolvedHomeDirectory =
         if homeDirectory != null then
@@ -78,12 +84,11 @@ in
       system = null;
       specialArgs =
         (xlib.constructorArgsFor {
-          inherit hostFacts;
+          inherit hostFacts identity;
           target = "nixos";
         }).specialArgs
         // {
           inherit
-            identity
             resolvedUser
             resolvedHomeDirectory
             ;
@@ -143,7 +148,7 @@ in
         {
           home-manager.useGlobalPkgs = true;
           home-manager.useUserPackages = true;
-          home-manager.extraSpecialArgs = { inherit hostFacts; };
+          home-manager.extraSpecialArgs = { inherit hostFacts identity; };
           home-manager.users.${resolvedUser} = xlib.mkHomeUserModule {
             inherit resolvedUser resolvedHomeDirectory;
             imports =
