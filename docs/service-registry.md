@@ -52,7 +52,7 @@ Example shape:
 flake.lib.serviceRegistry = {
   services = {
     syncthing = {
-      providers = [ "mbp" "alex@desktop" ];
+      providers = [ "mbp" "desktop" ];
       roles = [ "<role>" ];
     };
   };

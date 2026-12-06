@@ -69,10 +69,14 @@ That confirms constructor assembly and important defaults, but it does not build
 
 ### Standalone Home Manager
 
-The check builds one synthetic Home Manager activation package per distinct system present in `configurations.home`.
+The check builds one synthetic Home Manager activation package per Linux system in `systems`.
 
 That exercises the Home Manager activation pipeline without building a real host's full closure.
 The separate `host-derivations` check evaluates every native real activation package, but does not build it.
+
+This repo has no standalone Home Manager host of its own, so `checks.x86_64-linux.standalone-home-contract` evaluates the exported library the way a downstream flake does.
+It declares one synthetic `alex@ci-nvidia` host with an NVIDIA pin fixture and checks that the pin drives `targets.genericLinux.gpu.nvidia` and that `update-nvidia-version` sees the host.
+It evaluates, but does not build, that host's activation package.
 
 ### OMP settings and storage
 

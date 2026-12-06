@@ -70,13 +70,11 @@ let
     }
   ) config.flake.darwinConfigurations;
 
-  # Keep one tiny synthetic Home Manager build per system so flake check still
-  # exercises the activation pipeline in CI without depending on any specific
-  # real host's package closure. Real desktop and GPU hosts in this repo have
-  # very large closures, so building them in CI is disproportionately expensive.
-  homeSystems = lib.unique (
-    lib.mapAttrsToList (_: { system, ... }: system) config.configurations.home
-  );
+  # Keep one tiny synthetic Home Manager build per Linux system so flake check
+  # still exercises the activation pipeline in CI without depending on any
+  # specific real host's package closure. Standalone Home Manager hosts are
+  # Linux-only and live in downstream repos, not here.
+  homeSystems = lib.filter (lib.hasSuffix "-linux") config.systems;
 
   homeSmokeChecks = map (
     system:
@@ -102,6 +100,20 @@ let
       value = smokeHome.activationPackage;
     }
   ) homeSystems;
+
+  # The standalone constructor and its NVIDIA pin contract, evaluated as a
+  # downstream flake would consume them.
+  standaloneHomeChecks =
+    lib.optional (builtins.elem "x86_64-linux" config.systems)
+      (mkPerSystemCheck {
+        system = "x86_64-linux";
+        name = "standalone-home-contract";
+        value = import ./constructors/_standalone-home-checks.nix {
+          inherit inputs lib;
+          pkgs = inputs.nixpkgs.legacyPackages.x86_64-linux;
+          flakeModule = config.flake.flakeModules.default;
+        };
+      });
 
   # Resolve target systems without forcing foreign hosts' final derivations.
   hostDerivations =
@@ -206,6 +218,7 @@ in
       nixosChecks
       darwinChecks
       homeSmokeChecks
+      standaloneHomeChecks
       hostDerivationChecks
       skillsChecks
       terminalChecks

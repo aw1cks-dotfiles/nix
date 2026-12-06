@@ -16,19 +16,6 @@
       tailnetHost = "mbp.gentoo-boa.ts.net";
     };
 
-    "alex@desktop" = {
-      system = "x86_64-linux";
-      kind = "home-manager";
-      roles = [
-        "desktop"
-        "developer"
-        "interactive"
-        "multimedia"
-      ];
-      identity = "personal";
-      tags = [ "nvidia" ];
-    };
-
     desktop = {
       system = "x86_64-linux";
       kind = "nixos";
