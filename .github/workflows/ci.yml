@@ -58,7 +58,10 @@ jobs:
           # Lix enables it by default. Let's explicitly opt out.
           extra_nix_config: |
             auto-optimise-store = false
+      # Linux only. On macOS the restore took about 11.5 min, longer than a
+      # run that skipped it entirely; darwin relies on Cachix substitutes.
       - uses: nix-community/cache-nix-action@v7
+        if: runner.os == 'Linux'
         with:
           primary-key: nix-${{ runner.os }}-${{ hashFiles('**/*.nix', 'flake.lock') }}
           restore-prefixes-first-match: nix-${{ runner.os }}-
@@ -70,7 +73,6 @@ jobs:
           purge-created: 0
           purge-primary-key: never
           gc-max-store-size-linux: 2G
-          gc-max-store-size-macos: 2G
       - name: Configure public Cachix substitutions
         uses: cachix/cachix-action@982fc1dcbd6f7b2fc2fffb14df5755bd482f4a1d # v18
         with:
