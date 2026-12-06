@@ -72,6 +72,12 @@ rec {
         specialArgs = { inherit hostFacts identity; };
       };
 
+  # The machine name a facts entry stands for: `hostName`, else the
+  # configuration name without any `user@` prefix or domain.
+  hostNameFor =
+    name: hostFacts:
+    hostFacts.hostName or (builtins.elemAt (builtins.match "^([^@]+@)?([^.]+).*$" name) 1);
+
   # Facts derived from the selected identity. Explicit facts always win.
   # Identity-derived machine behaviour only applies when the facts name the
   # identity: a host that merely falls back to the default identity keeps the
@@ -92,6 +98,17 @@ rec {
         { }
       else
         { tailnetHost = "${hostName}.${tailnetDomain}"; }
+    )
+    // (
+      if hostFacts ? sshPort then
+        { }
+      # macOS Remote Login always listens on 22.
+      else if hostFacts.kind == "darwin" then
+        { sshPort = 22; }
+      else if hostFacts ? identity then
+        { sshPort = identity.network.ssh.port; }
+      else
+        { }
     );
 
   configuredPkgsFor =

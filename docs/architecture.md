@@ -855,6 +855,8 @@ An identity's `network` describes where that identity's machines live:
 
 - `network.tailnetDomain`: the tailnet's MagicDNS suffix, for example `example.ts.net`
 - `network.domains`: the DNS domains its hosts live in, in lookup order, without the tailnet domain
+- `network.ssh.port`: the SSH port its hosts listen on (22 unless set; `personal` uses 222)
+- `network.ssh.hosts.<name>.port`: SSH hosts this flake doesn't configure that use a different port; hosts that follow `network.ssh.port` need no entry
 
 Constructors pass the selected identity to NixOS, nix-darwin and Home Manager modules (embedded and standalone) as the `identity` module argument.
 
@@ -898,6 +900,7 @@ Optional shared metadata includes fields such as:
   homeDirectory = "...";
   hostName = "...";
   tailnetHost = "my-host.example.ts.net"; # optional; derived when the identity has a tailnet
+  sshPort = 2222; # optional; derived from the identity's network
   tags = [ ... ];
 }
 ```
@@ -908,6 +911,14 @@ identity that sets `network.tailnetDomain`, constructors derive it as
 `<hostName>.<tailnetDomain>`, using the configuration name when `hostName` is
 unset (the host part for standalone Home Manager). Set it in facts only for a
 host whose tailnet name differs.
+
+`sshPort` is derived the same way: the identity's `network.ssh.port` for hosts
+whose facts name the identity, or 22 for nix-darwin hosts because macOS Remote
+Login always listens there. NixOS constructors default `services.openssh.ports`
+to it, and the shared SSH client config connects to it. Set it in facts only
+for a host that differs. A host with no derived port keeps sshd's own default,
+except that the `server-security` module keeps management SSH on 222. That
+module runs endlessh on 22 only when sshd doesn't listen there.
 
 Facts are for safe shared metadata only.
 

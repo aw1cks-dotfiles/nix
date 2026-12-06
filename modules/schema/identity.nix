@@ -67,6 +67,41 @@ let
               tailnet domain is not repeated here.
             '';
           };
+
+          ssh = {
+            port = lib.mkOption {
+              type = lib.types.port;
+              default = 22;
+              description = ''
+                SSH port this network's hosts listen on. On hosts whose facts
+                name this identity, NixOS sshd listens here and the SSH client
+                config connects here, unless a host's facts set `sshPort`.
+                nix-darwin hosts use 22, because macOS Remote Login is fixed
+                there.
+              '';
+            };
+
+            hosts = lib.mkOption {
+              type = lib.types.attrsOf (
+                lib.types.submodule {
+                  options.port = lib.mkOption {
+                    type = lib.types.nullOr lib.types.port;
+                    default = null;
+                    description = "SSH port of this host when it differs from `network.ssh.port`.";
+                  };
+                }
+              );
+              default = { };
+              example = {
+                nas.port = 22;
+              };
+              description = ''
+                SSH hosts on this network that this flake does not configure,
+                keyed by short name. Hosts that follow `network.ssh.port` need
+                no entry.
+              '';
+            };
+          };
         };
       };
     }
@@ -111,6 +146,7 @@ in
           "lf.awicks.io"
           "pub.awicks.io"
         ];
+        ssh.port = lib.mkDefault 222;
       };
     };
 

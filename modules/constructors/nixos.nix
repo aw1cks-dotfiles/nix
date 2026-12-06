@@ -138,6 +138,8 @@ in
         module
         {
           networking.hostName = lib.mkDefault (hostFacts.hostName or name);
+          # The network's SSH port, so clients need no per-host port config.
+          services.openssh.ports = lib.mkIf (hostFacts ? sshPort) (lib.mkDefault [ hostFacts.sshPort ]);
         }
         (lib.mkIf (resolvedUser != null) {
           nix.settings.trusted-users = lib.mkAfter [ resolvedUser ];

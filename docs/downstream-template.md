@@ -292,6 +292,48 @@ It has the same owner as `aw1cks-nix.cachix.org`, but its push token lives in th
 A NixOS or nix-darwin downstream that doesn't want it must replace `nix.settings.extra-substituters` and `extra-trusted-public-keys` with `lib.mkForce` lists that omit it; Estus then builds from source.
 Standalone Home Manager hosts render their daemon fragment from this library's list, so they pick up the cache only after `sync-caches` and can't drop it through Nix options.
 
+## SSH Client Configuration
+
+The `interactive` Home Manager profile imports `aw1cks.modules.home.ssh`. It
+writes `~/.ssh/config` from the identity's `network` on hosts whose facts name
+that identity, and does nothing for an identity without a tailnet or domains.
+
+- **Canonical names:** `CanonicalDomains` is the tailnet domain followed by
+  `network.domains`, and only bare names are canonicalized. The tailnet comes
+  first because MagicDNS only answers for tailnet members: a member keeps one
+  name and a direct path wherever this machine is, and every other host falls
+  through to the network's own domains. A member whose Tailscale is stopped
+  still resolves; reach it by its full name on another domain.
+- **Ports:** every host on those domains uses `network.ssh.port`. NixOS hosts'
+  sshd listens there too, through the constructors. Generated `Host` blocks
+  override it for this flake's NixOS and nix-darwin hosts whose derived
+  `sshPort` differs (nix-darwin hosts use 22) and for `network.ssh.hosts`
+  entries with a `port`. Home Manager facts entries never decide a port.
+  There is no port probing.
+- **Connection settings** on those domains: `ServerAliveInterval 60`,
+  `ServerAliveCountMax 5`, `StrictHostKeyChecking accept-new`, and
+  `ConnectTimeout 10`, which bounds a stall against a tarpit or a dropped port.
+- **Escape hatches:** everything the network model doesn't describe goes in
+  files included before the generated blocks, so their values win (ssh keeps
+  the first value it reads):
+  - `modules.ssh.manualConfig`: raw ssh_config in the host's Nix config, for
+    example a NAS with its own address and user, or per-host options such as
+    `ForwardAgent`. `mbp` carries its former hand-written entries here.
+  - `~/.ssh/config.local`: unmanaged, per machine, read before
+    `manualConfig`.
+  - The global canonicalization settings are `lib.mkDefault`, so a host can
+    override them through `programs.ssh.extraOptionOverrides`.
+  - A service with its own SSH port that isn't a host, such as a Git forge,
+    belongs in either file or in `network.ssh.hosts`.
+- **Colima:** with `modules.colima` enabled, Colima's generated
+  `~/.colima/ssh_config` is the first path on the `Include` line. Colima
+  checks only that position before trying to add its own `Include`, which
+  would fail on the read-only managed file.
+
+Home Manager won't replace an existing hand-written `~/.ssh/config`. Move the
+entries into `modules.ssh.manualConfig` or `~/.ssh/config.local`, then delete
+the file before switching.
+
 ## AI Model Routing
 
 The shared Home Manager AI module exposes model tiers under `modules.ai.models` so downstream hosts can replace models without copying the OMP agent map:
