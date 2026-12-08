@@ -50,6 +50,20 @@ let
     }
   ];
   explicit = home [ { programs.mcp.servers.estus.timeout = 42; } ];
+  ompGuard = home [
+    {
+      programs.estus.omp.enable = true;
+    }
+  ];
+  ompGuardXdgCustom = home [
+    {
+      modules.ai.omp.storage = "xdg";
+      programs.estus.omp = {
+        enable = true;
+        serverName = "estus-prod";
+      };
+    }
+  ];
 in
 pkgs.runCommand "omp-mcp-checks" { nativeBuildInputs = [ pkgs.python3 ]; } ''
   python3 - <<'PY'
@@ -90,6 +104,29 @@ pkgs.runCommand "omp-mcp-checks" { nativeBuildInputs = [ pkgs.python3 ]; } ''
 
   assert servers("${mcpJson limited}")["estus"]["timeout"] == (120 + 30) * 1000
   assert servers("${mcpJson explicit}")["estus"]["timeout"] == 42
+
+  # Enabling `programs.estus.omp` switches OMP's entry to `--confirm-mode=external`
+  # while leaving `programs.mcp.servers.estus` (used by other clients) untouched.
+  guarded = servers("${mcpJson ompGuard}")["estus"]
+  assert guarded == {
+      "type": "stdio",
+      "command": "${estus}/bin/estus",
+      "args": ["--config", "/build/omp-mcp-check/.config/estus/estus.toml", "--confirm-mode=external"],
+      "timeout": (600 + 30) * 1000,
+  }, guarded
+  shared_args = ${builtins.toJSON ompGuard.config.programs.mcp.servers.estus.args}
+  assert shared_args == ["--config", "/build/omp-mcp-check/.config/estus/estus.toml"], shared_args
+  assert "${ompGuard.config.programs.estus.omp.extensionsDir}" == ".omp/agent/extensions"
+
+  # Custom serverName + XDG storage routes both the MCP entry and extensionsDir.
+  xdg_servers = servers("${ompGuardXdgCustom.config.home.file.".config/omp/agent/mcp.json".source}")
+  assert xdg_servers["estus-prod"] == {
+      "type": "stdio",
+      "command": "${estus}/bin/estus",
+      "args": ["--config", "/build/omp-mcp-check/.config/estus/estus.toml", "--confirm-mode=external"],
+      "timeout": (600 + 30) * 1000,
+  }, xdg_servers["estus-prod"]
+  assert "${ompGuardXdgCustom.config.programs.estus.omp.extensionsDir}" == ".config/omp/agent/extensions"
   PY
   touch "$out"
 ''
