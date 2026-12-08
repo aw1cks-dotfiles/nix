@@ -54,7 +54,8 @@ let
       let
         environment =
           (import ../_kata/connection.nix {
-            inherit (kataService) stateDirectory listenAddress port;
+            inherit (kataService) stateDirectory;
+            inherit (pkgs.stdenv.hostPlatform) isLinux;
           }).environment;
       in
       pkgs.writeShellScriptBin "tern-kata" ''

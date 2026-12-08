@@ -675,7 +675,7 @@ composition root, then opt in with `services.kata.enable = true`. The public
 The service does not manage the `tern-kata` worker, which remains under the
 plugin's own opt-in supervision.
 
-`packages.<system>.kata` packages Kata 0.23.0 from its hash-pinned dedicated
+`packages.<system>.kata` packages Kata 0.25.0 from its hash-pinned dedicated
 release source archive. Unlike the Git tag archive, it contains the production
 web UI and vendored Go dependencies. The package identifies itself as
 `nixpkgs`, so install-capable `kata update` commands cannot replace it. Use
@@ -696,8 +696,10 @@ Kata and can be removed only after equivalent upstream protection is verified.
 `services.kata` exposes `package`, `stateDirectory`, `listenAddress`, `port` and
 `autostart`. State defaults to `$XDG_STATE_HOME/kata` (`~/.local/state/kata`),
 including the SQLite `kata.db`, native mutable `config.toml`, runtime records,
-and `auth-token`. Relative paths, the Nix store and parent components are
-rejected. This is not an automatic migration from an existing `~/.kata` home.
+`auth-token` and the private `run/` socket directory. Relative paths, the Nix
+store, parent components and paths too long for the socket under `run/` (108
+bytes on Linux, 104 on Darwin) are rejected. This is not an automatic migration
+from an existing `~/.kata` home.
 
 The runner creates private state (0700) and generates one random bearer token
 (0600) atomically if absent. It reuses an existing private, owned regular token
@@ -709,13 +711,44 @@ is disabled when the token is configured. No hosted account is required for
 ordinary local issue creation. Do not put the token in shell history or Nix
 configuration.
 
-The default listener is `127.0.0.1:7777`; `listenAddress` accepts only
-`127.0.0.1` or `::1`, and `port` must be a fixed positive TCP port. The runner
-passes the listener explicitly and disables the embedded MCP server.
+The API listens only on a Unix socket below `<stateDirectory>/run` (0700):
+
+| Platform | API socket | Owner | Client selection |
+| --- | --- | --- | --- |
+| Linux | `run/api.sock` | `kata-managed.socket` (systemd activation) | `KATA_SERVER=unix://<stateDirectory>/run/api.sock` |
+| Darwin | `run/kata/<storage hash>/daemon.sock` | Kata, bound by the launchd daemon | Local discovery through the runtime record |
+
+Kata 0.25 adopts only systemd sockets; it refuses `socket_activation` on other
+platforms and has no `launch_activate_socket` support, so Darwin runs an always-on
+launchd daemon on Kata's native socket instead. The daemon's `XDG_RUNTIME_DIR` is
+`<stateDirectory>/run`, which keeps that socket out of the shared `TMPDIR`
+fallback. The socket name includes a storage hash known only at runtime, so
+Darwin clients find it through Kata's runtime records rather than an explicit
+`KATA_SERVER`.
+
+The browser UI, which cannot use a Unix API target, keeps a separate fixed TCP
+listener: `listenAddress` (`127.0.0.1` or `::1`) and `port` (default `7777`)
+set `KATA_WEB_LISTEN`. Open `http://127.0.0.1:7777` directly; `kata ui` refuses
+an explicit Unix target on Linux. The runner unsets `KATA_LISTEN` and `PORT`,
+which would conflict with activation or move the Darwin API to TCP, and disables
+the embedded MCP server.
+
+Lifecycle ownership lives in Kata's `config.toml`. Both the runner and a Home
+Manager activation step add `socket_activation = "systemd"` on Linux and
+`autostart = false` on Darwin when absent, prepending them above any table.
+Activation applies them, and provisions the token, before a new client can run,
+even while the service is stopped. Linux clients read the token file before
+their first connection activates the daemon, so the runner alone would be too
+late. A conflicting existing value fails activation and the runner without
+rewriting the file; resolve it by hand. Other keys and tables are preserved.
+With these keys, Kata refuses detached starts, implicit autostart and
+stale-version replacement: clients fail (Linux) or wait up to 30 seconds for
+launchd (Darwin) instead of spawning an unmanaged daemon.
 
 `_kata/connection.nix` defines one connection environment for the daemon and its
 clients: `KATA_HOME`, the explicit SQLite `KATA_DSN`/`KATA_DB`,
-`KATA_AUTH_TOKEN_FILE`, and a loopback `KATA_SERVER`. An inherited inline
+`KATA_AUTH_TOKEN_FILE`, and `KATA_SERVER` (the activation socket on Linux,
+empty on Darwin to clear an inherited target). An inherited inline
 `KATA_AUTH_TOKEN` is cleared so it cannot override the selected file.
 
 The installed home-profile `kata` command binds these settings in its executable
@@ -727,12 +760,11 @@ The module also exports the connection through session variables and Tern's
 launcher/service environment for other clients. The generic `packages.kata`
 output remains an unconfigured upstream CLI.
 
-`KATA_SERVER` deliberately selects the managed endpoint instead of Kata's local
-auto-start path. Clients fail when the service is stopped rather than spawning
-an unmanaged daemon. Kata may describe this URL-selected connection as
-\"remote\" even though it is loopback. It also takes precedence over workspace
-server overrides; use an explicit named `--daemon` selection when intentionally
-targeting another backend.
+On Linux the explicit socket makes Kata describe the connection as `remote`
+(`network=unix`) and takes precedence over workspace `.kata.local.toml` server
+overrides; use an explicit named `--daemon` selection when intentionally
+targeting another backend. On Darwin the selection is Kata's ordinary local
+daemon, so workspace overrides and `active_daemon` apply as upstream documents.
 
 After activation, reopen existing Kata panes/client processes to use the new
 profile launchers; they cannot repair the environment of an already-running
@@ -744,13 +776,24 @@ manually supplying the connection variables and masking an inheritance bug.
 ### Supervision and upgrades
 
 The managed daemon runs `kata daemon start --foreground`, not Kata's detached
-launcher. Its supervisor is `org.nix-community.home.kata-managed` on Darwin
-and `kata-managed.service` under Linux's user manager. It starts at login by
-default; `autostart = false` leaves it manually startable. Restart-on-failure
-and a 45-second stop allowance preserve Kata's graceful shutdown. A concurrent
-foreground daemon is rejected by Kata's ownership checks, not adopted or killed.
-Retire any manually started daemon in the selected state directory before
-enabling management.
+launcher; the runner `exec`s it so the PID matches systemd's `LISTEN_PID`.
+
+On Linux, `kata-managed.socket` listens at login by default (`WantedBy=sockets.target`)
+and the first connection starts `kata-managed.service`, which adopts the
+socket. An activated daemon does not exit when idle. Stopping only the service
+leaves the socket active, so the next client starts it again; stop both units
+to keep Kata unavailable. Use `systemctl --user restart kata-managed.service`
+for restarts: Kata refuses `kata daemon start|stop|restart` and `kata update`
+restarts in a socket-activated home.
+
+On Darwin, `org.nix-community.home.kata-managed` starts the daemon at login by
+default. On both platforms `autostart = false` leaves the socket or agent
+registered for manual starts.
+Restart-on-failure and a 45-second stop allowance preserve Kata's graceful
+shutdown; Kata 0.25 also exits after three failed self-pings so the supervisor
+restarts a hung daemon. A concurrent foreground daemon is rejected by Kata's
+ownership checks, not adopted or killed. Retire any manually started daemon in
+the selected state directory before enabling management.
 
 Stable profile runner paths and systemd's `X-SwitchMethod=keep-old` avoid an
 implicit database-owning process replacement on an ordinary rebuild. Package,
@@ -763,16 +806,23 @@ Restart discards process-local browser sessions, and new tabs require token
 login. This auth-policy patch does not change the database schema.
 
 Before upgrading or relocating an existing database: stop the service through
-its user manager, back up the entire private state directory, rebuild, then
-explicitly start it. Native startup may migrate the SQLite schema; an older
-binary may not reopen it. Do not run detached `kata daemon start` alongside the
-managed service. Disabling management does not delete or downgrade its state.
+its user manager (on Linux, both units), back up the entire private state
+directory, rebuild, then explicitly start it. Native startup may migrate the
+SQLite schema; Kata 0.25 moves it to schema 59, which older binaries cannot
+open. Do not run detached `kata daemon start` alongside the managed service.
+Disabling management does not delete or downgrade its state.
 The package follows upstream's anonymous telemetry policy; native mutable Kata
 configuration remains available for its documented preferences.
 
-Upstream references: [packaging](https://github.com/kenn-io/kata/blob/v0.23.0/docs/development/packaging.md),
-[configuration](https://github.com/kenn-io/kata/blob/v0.23.0/docs/reference/configuration.md),
-[daemon selection](https://github.com/kenn-io/kata/blob/v0.23.0/docs/reference/daemon-discovery.md).
+Moving from the earlier TCP API (`127.0.0.1:7777`) needs that same explicit
+restart. Until the old daemon stops, Linux clients reach a socket whose service
+systemd already considers running, and time out; Darwin clients refuse the
+older daemon's version instead of replacing it.
+
+Upstream references: [packaging](https://github.com/kenn-io/kata/blob/v0.25.0/docs/development/packaging.md),
+[configuration](https://github.com/kenn-io/kata/blob/v0.25.0/docs/reference/configuration.md),
+[daemon selection](https://github.com/kenn-io/kata/blob/v0.25.0/docs/reference/daemon-discovery.md),
+[socket activation](https://github.com/kenn-io/kata/blob/v0.25.0/docs/operations/socket-activation.md).
 
 ## Rust toolchains
 
