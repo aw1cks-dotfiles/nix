@@ -1,12 +1,12 @@
 { pkgs }:
 (pkgs.buildGoModule.override { go = pkgs.go_1_27; }) {
   pname = "kata";
-  version = "0.23.0";
+  version = "0.25.0";
   # The dedicated release archive includes production web assets and vendor/;
   # the Git tag archive contains only a development web stub.
   src = pkgs.fetchzip {
-    url = "https://github.com/kenn-io/kata/releases/download/v0.23.0/kata_0.23.0_source.tar.gz";
-    hash = "sha256-mQRKbx/V1QiPr4/SnPZOngaiXWAEp6KtDidD++OdnJw=";
+    url = "https://github.com/kenn-io/kata/releases/download/v0.25.0/kata_0.25.0_source.tar.gz";
+    hash = "sha256-Gp/z/yUJ4Ts7atufoq2qy4Zni4u6uCNxWHDsL39JKfQ=";
   };
   patches = [ ./browser-auth.patch ];
   vendorHash = null;
@@ -15,9 +15,9 @@
   ldflags = [
     "-s"
     "-w"
-    "-X go.kenn.io/kata/internal/version.Version=v0.23.0"
-    "-X go.kenn.io/kata/internal/version.Commit=dab18320428ce1fbf7b2e619aa6e6707520b4913"
-    "-X go.kenn.io/kata/internal/version.BuildDate=2026-11-09T11:49:11Z"
+    "-X go.kenn.io/kata/internal/version.Version=v0.25.0"
+    "-X go.kenn.io/kata/internal/version.Commit=f11ced74c2ac0673ec83f51f632b0ca9d764f177"
+    "-X go.kenn.io/kata/internal/version.BuildDate=2026-12-06T23:37:52Z"
     "-X go.kenn.io/kata/internal/version.Distribution=nixpkgs"
     "-X go.kenn.io/kit/telemetry/posthog.distribution=nixpkgs"
     # Public upstream ingestion key, shared by release/package-manager builds.

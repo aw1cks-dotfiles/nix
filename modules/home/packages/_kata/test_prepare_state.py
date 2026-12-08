@@ -6,13 +6,14 @@ import stat
 import subprocess
 import sys
 import tempfile
+import tomllib
 import unittest
 
 
 HELPER = Path(__file__).with_name("prepare-state.py")
 
 
-class PrepareStateTests(unittest.TestCase):
+class StateTestCase(unittest.TestCase):
     def setUp(self):
         self.temporary = tempfile.TemporaryDirectory(prefix="kata-state-test-")
         self.addCleanup(self.temporary.cleanup)
@@ -20,12 +21,12 @@ class PrepareStateTests(unittest.TestCase):
         self.state = self.root / "state"
         self.token = self.state / "auth-token"
 
-    def command(self):
-        return [sys.executable, str(HELPER), "--state", str(self.state)]
+    def command(self, *extra):
+        return [sys.executable, str(HELPER), "--state", str(self.state), *extra]
 
-    def prepare(self, *, success=True):
+    def prepare(self, *extra, success=True):
         result = subprocess.run(
-            self.command(), capture_output=True, text=True, timeout=30
+            self.command(*extra), capture_output=True, text=True, timeout=30
         )
         if success:
             self.assertEqual(result.returncode, 0, result.stderr)
@@ -61,6 +62,8 @@ class PrepareStateTests(unittest.TestCase):
         if content is not None:
             self.assertEqual(self.token.read_bytes(), content)
 
+
+class PrepareStateTests(StateTestCase):
     def test_initialization_is_private_and_stable(self):
         self.prepare()
         directory = self.state.lstat()
@@ -190,6 +193,74 @@ class PrepareStateTests(unittest.TestCase):
         self.prepare()
         self.assertEqual(self.snapshot(self.token), before)
         self.assertEqual(self.token.read_bytes(), content)
+
+
+class ManagedConfigTests(StateTestCase):
+    SETTINGS = ("--config", 'socket_activation="systemd"', "--config", "autostart=false")
+
+    def setUp(self):
+        super().setUp()
+        self.config = self.state / "config.toml"
+
+    def write_config(self, content):
+        self.make_state()
+        self.config.write_text(content, encoding="utf-8")
+        self.config.chmod(0o600)
+
+    def assert_config_rejected_unchanged(self):
+        before = self.snapshot(self.config)
+        content = self.config.read_bytes()
+        result = self.prepare(*self.SETTINGS, success=False)
+        self.assertEqual(self.snapshot(self.config), before)
+        self.assertEqual(self.config.read_bytes(), content)
+        return result
+
+    def test_missing_config_is_created_private(self):
+        self.prepare(*self.SETTINGS)
+        self.assertEqual(stat.S_IMODE(self.config.stat().st_mode), 0o600)
+        parsed = tomllib.loads(self.config.read_text(encoding="utf-8"))
+        self.assertEqual(parsed, {"socket_activation": "systemd", "autostart": False})
+
+    def test_keys_are_added_before_tables_once(self):
+        self.write_config('timezone = "Europe/London"\n\n[web]\nlisten = "127.0.0.1:1"\n')
+        self.prepare(*self.SETTINGS)
+        parsed = tomllib.loads(self.config.read_text(encoding="utf-8"))
+        self.assertEqual(
+            parsed,
+            {
+                "socket_activation": "systemd",
+                "autostart": False,
+                "timezone": "Europe/London",
+                "web": {"listen": "127.0.0.1:1"},
+            },
+        )
+        before = self.snapshot(self.config)
+        self.prepare(*self.SETTINGS)
+        self.assertEqual(self.snapshot(self.config), before)
+
+    def test_conflicting_values_are_rejected_unchanged(self):
+        for content in ("autostart = true\n", 'autostart = "false"\n', 'socket_activation = ""\n'):
+            with self.subTest(content=content):
+                self.write_config(content)
+                result = self.assert_config_rejected_unchanged()
+                self.assertNotIn(content.strip(), result.stderr)
+                for path in self.state.iterdir():
+                    path.unlink()
+                self.state.rmdir()
+
+    def test_invalid_config_is_rejected_without_echoing_it(self):
+        self.write_config('[auth]\ntoken = "secret-value\n')
+        result = self.assert_config_rejected_unchanged()
+        self.assertNotIn("secret-value", result.stderr)
+
+    def test_symlink_config_is_rejected_without_touching_target(self):
+        self.make_state()
+        target = self.root / "target.toml"
+        target.write_text("[web]\n", encoding="utf-8")
+        self.config.symlink_to(target)
+        self.prepare(*self.SETTINGS, success=False)
+        self.assertTrue(self.config.is_symlink())
+        self.assertEqual(target.read_text(encoding="utf-8"), "[web]\n")
 
 
 if __name__ == "__main__":

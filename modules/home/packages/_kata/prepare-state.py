@@ -3,12 +3,16 @@
 import argparse
 import errno
 import os
+import re
 import secrets
 import stat
 import sys
+import tomllib
 
 
 MAX_TOKEN_BYTES = 65536
+MAX_CONFIG_BYTES = 1 << 20
+CONFIG_KEY = re.compile(r"[A-Za-z0-9_-]+")
 
 
 def _checked_file(directory_fd: int, name: str, *, token: bool) -> None:
@@ -38,7 +42,7 @@ def _checked_file(directory_fd: int, name: str, *, token: bool) -> None:
         os.close(fd)
 
 
-def _create_file(directory_fd: int, name: str, contents: bytes) -> None:
+def _write_temporary(directory_fd: int, contents: bytes) -> str:
     temporary = f".kata-private-{secrets.token_hex(16)}"
     fd = os.open(
         temporary,
@@ -52,6 +56,15 @@ def _create_file(directory_fd: int, name: str, contents: bytes) -> None:
             target.flush()
             os.fchmod(target.fileno(), 0o600)
             os.fsync(target.fileno())
+    except BaseException:
+        os.unlink(temporary, dir_fd=directory_fd)
+        raise
+    return temporary
+
+
+def _create_file(directory_fd: int, name: str, contents: bytes) -> None:
+    temporary = _write_temporary(directory_fd, contents)
+    try:
         # Hard linking publishes a complete file atomically and never replaces
         # a credential created by another launcher in the meantime.
         try:
@@ -68,8 +81,65 @@ def _create_file(directory_fd: int, name: str, contents: bytes) -> None:
         os.unlink(temporary, dir_fd=directory_fd)
 
 
-def prepare_state(state: str, *, log: bool = False) -> None:
-    """Prepare state/auth-token; optionally prepare daemon.log for launchd."""
+def config_setting(text: str) -> tuple[str, str, object]:
+    """Parse KEY=TOML_VALUE for a required top-level config.toml key."""
+    key, separator, literal = text.partition("=")
+    key, literal = key.strip(), literal.strip()
+    if not separator or not CONFIG_KEY.fullmatch(key):
+        raise argparse.ArgumentTypeError("expected KEY=TOML_VALUE with a bare key")
+    try:
+        value = tomllib.loads(f"value = {literal}")["value"]
+    except tomllib.TOMLDecodeError:
+        raise argparse.ArgumentTypeError(f"{key} needs a TOML value") from None
+    return key, literal, value
+
+
+def _ensure_config(directory_fd: int, settings) -> None:
+    """Add missing top-level keys; refuse, never rewrite, conflicting ones."""
+    try:
+        fd = os.open(
+            "config.toml", os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=directory_fd
+        )
+    except FileNotFoundError:
+        data = b""
+    else:
+        try:
+            info = os.fstat(fd)
+            if not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid():
+                raise ValueError("config.toml must be an owned regular non-symlink file")
+            with os.fdopen(os.dup(fd), "rb") as source:
+                data = source.read(MAX_CONFIG_BYTES + 1)
+        finally:
+            os.close(fd)
+        if len(data) > MAX_CONFIG_BYTES:
+            raise ValueError("config.toml exceeds the size limit")
+    try:
+        current = tomllib.loads(data.decode("utf-8"))
+    except (UnicodeDecodeError, tomllib.TOMLDecodeError):
+        # The file may hold credentials: report neither its contents nor the parser's excerpt.
+        raise ValueError("config.toml must be valid UTF-8 TOML") from None
+    missing = []
+    for key, literal, value in settings:
+        if key not in current:
+            missing.append(f"{key} = {literal}\n")
+        elif type(current[key]) is not type(value) or current[key] != value:
+            raise ValueError(
+                f"config.toml sets {key} differently; the managed service requires {key} = {literal}"
+            )
+    if not missing:
+        return
+    # Top-level keys must precede every table, so prepend them.
+    header = "# Required by the Home Manager services.kata module.\n"
+    temporary = _write_temporary(directory_fd, (header + "".join(missing)).encode() + data)
+    try:
+        os.replace(temporary, "config.toml", src_dir_fd=directory_fd, dst_dir_fd=directory_fd)
+    except BaseException:
+        os.unlink(temporary, dir_fd=directory_fd)
+        raise
+
+
+def prepare_state(state: str, *, log: bool = False, settings=()) -> None:
+    """Prepare state/auth-token and config.toml; optionally daemon.log for launchd."""
     if not os.path.isabs(state) or ".." in state.split("/"):
         raise ValueError("state must be an absolute path without parent components")
     state = os.path.normpath(state)
@@ -101,6 +171,8 @@ def prepare_state(state: str, *, log: bool = False) -> None:
             except FileNotFoundError:
                 _create_file(directory_fd, "daemon.log", b"")
                 _checked_file(directory_fd, "daemon.log", token=False)
+        if settings:
+            _ensure_config(directory_fd, settings)
     finally:
         os.close(directory_fd)
 
@@ -109,9 +181,17 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--state", required=True)
     parser.add_argument("--log", action="store_true", help="also prepare private daemon.log")
+    parser.add_argument(
+        "--config",
+        action="append",
+        default=[],
+        type=config_setting,
+        metavar="KEY=TOML_VALUE",
+        help="require a top-level config.toml key, adding it when absent",
+    )
     args = parser.parse_args()
     try:
-        prepare_state(args.state, log=args.log)
+        prepare_state(args.state, log=args.log, settings=args.config)
     except (OSError, ValueError) as error:
         # Do not include file contents, including tokens, in diagnostics.
         if isinstance(error, OSError):

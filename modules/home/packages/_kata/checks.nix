@@ -36,6 +36,8 @@ let
     "/nix/store/kata"
     "/build/../kata"
     "/build/kata/.."
+    # Too long for the API socket path on either platform.
+    ("/" + lib.concatStrings (lib.replicate 100 "k"))
   ];
   invalidListenAddresses = [
     "0.0.0.0"
