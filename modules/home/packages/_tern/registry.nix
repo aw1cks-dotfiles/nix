@@ -8,7 +8,7 @@ let
   sources = lib.mapAttrs (_: pin: pkgs.fetchFromGitHub pin) (import ./plugin-sources.nix);
   projectsBackend = pkgs.rustPlatform.buildRustPackage {
     pname = "tern-projects";
-    version = "0.2.16";
+    version = "0.2.17";
     src = sources.tern-projects;
     cargoRoot = "indexer";
     buildAndTestSubdir = "indexer";
@@ -30,15 +30,15 @@ let
   '';
   kata = (pkgs.buildGoModule.override { go = pkgs.go_1_27; }) {
     pname = "tern-kata";
-    version = "0.15.0";
+    version = "0.22.0";
     src = sources.tern-kata;
-    vendorHash = "sha256-ECb+Uqv6ACRBXmVlxzsduk4fBvCx/Wb41vGgVyEP++0=";
+    vendorHash = "sha256-7aiQTgKuinvAY+YupY+wI4KsDrSXl8fyVZOyHw6TVFY=";
     subPackages = [ "cmd/tern-kata" ];
     env.CGO_ENABLED = 0;
     ldflags = [
       "-s"
       "-w"
-      "-X main.version=v0.15.0"
+      "-X main.version=v0.22.0"
     ];
     doCheck = false;
     meta = {
