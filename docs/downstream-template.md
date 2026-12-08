@@ -294,6 +294,7 @@ Enabling it also:
 - registers an `estus` stdio server in `programs.mcp.servers` (turn off with `programs.estus.mcp.enable = false`); extend that entry directly for `env` or other client fields
 - writes the server to OMP's `mcp.json` with a request `timeout` of `programs.estus.mcp.recommendedTimeoutMs`, which upstream derives as `limits.max_timeout_secs + 30` seconds (630 s by default), since OMP's 30 s default is below Estus's default operation deadline; set `programs.mcp.servers.estus.timeout` (milliseconds) to override it, which every `programs.mcp` client then receives
 - selects the `estus/*` agent skills
+- when `programs.estus.omp.enable = true`, installs upstream's OMP approval-guard extension into OMP's active extensions directory (tracking `modules.ai.omp.storage`) and switches OMP's `mcp.json` entry to `programs.estus.omp.mcpServer` (`--confirm-mode=external`), leaving `programs.mcp.servers.estus` unchanged so other clients keep Estus's elicitation prompts
 
 Estus's own policy (`capabilities`, `max_tier`, `selection`, `require_preview`) is the enforced control; client approval prompts are a convenience on top.
 The shared Nix settings trust `https://aw1cks-estus.cachix.org`, which carries upstream's builds, so leave `inputs.estus` without a `nixpkgs` follow to keep hitting that cache.
