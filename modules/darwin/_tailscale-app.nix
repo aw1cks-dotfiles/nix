@@ -130,7 +130,7 @@ in
         tailscale
         apply
       ];
-      system.defaults.CustomUserPreferences = lib.optionalAttrs cfg.enable {
+      system.defaults.CustomUserPreferences = {
         ${lib.escapeShellArg "${home}/Library/Preferences/io.tailscale.ipn.macsys.plist"} = {
           TailscaleStartOnLogin = cfg.startOnLogin;
           SUAutomaticallyUpdate = cfg.autoUpdate;
