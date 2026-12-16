@@ -1,18 +1,12 @@
 # Auto-generate downstream `dendritic-lib` follows and reviewed skill defaults.
 #
-# Only imported via `flake.flakeModules.downstream-flake-file`. Never loaded by
-# upstream's own flake (it cannot declare itself as an input).
+# Only imported via `flake.flakeModules.downstream-flake-file`; upstream's own
+# flake cannot declare itself as an input.
 #
 # Generates `flake-file.inputs.dendritic-lib = { url; inputs.<X>.follows = "<X>"; }`
-# for every input the downstream is expected to provide at the top level:
-#
-#   - all shared inputs from ./flake-file-inputs/_inputs.nix (auto-extended
-#     whenever a new shared input is added — the original motivation for this
-#     module)
-#   - a small bootstrap list every downstream flake-file source declares
-#     directly (flake-file, flake-parts, import-tree, nixpkgs)
-#
-# The library URL and follows use `lib.mkDefault`, so a downstream can override
+# for every shared input in ./flake-file-inputs/_inputs.nix plus a small
+# bootstrap list every downstream flake-file source declares directly. The
+# library URL and follows use `lib.mkDefault`, so a downstream can override
 # them or extend the follows set (for example, to follow inputs that live only
 # in dendritic-lib's own flake-file like `nixos-anywhere`):
 #

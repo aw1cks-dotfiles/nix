@@ -18,13 +18,7 @@ Use other layers when the need is narrower:
 
 Prefer mapping a new role to existing profiles. If the reusable bundle does not exist yet, add or refine a profile first.
 
-The stable pattern is:
-
-- roles are declared in `hostFacts.roles`
-- `modules/roles/defaults.nix` maps those role names onto target-specific profiles
-- constructors import the mapped profiles before host-local modules
-
-Avoid documenting the live role inventory in prose. Treat `modules/roles/defaults.nix` as the authoritative mapping.
+Roles are declared in `hostFacts.roles`; `modules/roles/defaults.nix` maps them onto target-specific profiles and is the authoritative inventory, so do not restate it in prose.
 
 ## 3. Update `modules/roles/defaults.nix`
 

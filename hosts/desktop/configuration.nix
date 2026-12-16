@@ -39,12 +39,8 @@ in
         ./noctalia.nix
       ];
 
-      # High-performance tuning stack tailored to this 5950X + RTX 3090 + 64 GB box.
-      # The desktop-perf profile is imported above; importing == enabling.
-      # Sub-options below fine-tune for this machine's specific hardware.
-      #
-      # 5950X is Zen 3 -> AVX2/FMA/BMI2 supported, no AVX-512.
-      # Use the v3 kernel build; thin LTO (default) is on.
+      # desktop-perf is imported above; the options below tune it for this
+      # 5950X (Zen 3: AVX2/FMA/BMI2, no AVX-512) + RTX 3090 box.
       aw1cks.cachyosKernel = {
         variant = "latest";
         lto = true;
@@ -56,8 +52,7 @@ in
       # and should stay host-local rather than profile-wide.
       aw1cks.desktop.highPerf.mitigationsOff = true;
 
-      # scx_lavd is the right pick for mixed gaming/dev. Override with
-      # `scx_bpfland` (or others) if you want to A/B test.
+      # Mixed gaming/dev workload.
       aw1cks.scx.scheduler = "scx_lavd";
 
       # Keep bpftune constrained to the repo's network-layer allowlist.
@@ -70,9 +65,8 @@ in
       # rewrite them and otherwise logs noisy permission-denied messages.
       aw1cks.desktop.highPerf.irqbalance.extraArgs = [ "--banmod=nvme" ];
 
-      # 16 GiB swapfile + zstd-compressed zswap. No hibernation today.
-      # When the root FS moves into LUKS later, recreate the swapfile on
-      # the encrypted FS and add resume=/resume_offset for hibernation.
+      # No hibernation. If root moves into LUKS, recreate the swapfile on the
+      # encrypted FS and add resume=/resume_offset.
       aw1cks.zswapSwapfile = {
         swapfilePath = "/var/swapfile";
         swapfileSizeMiB = 16384;

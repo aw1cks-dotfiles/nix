@@ -479,7 +479,6 @@ in
     package = inputs.noctalia.packages.${pkgs.stdenv.hostPlatform.system}.default.override {
       inherit quickshell;
     };
-    # systemd.enable = true;
     plugins = {
       sources = [
         {

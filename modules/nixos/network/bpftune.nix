@@ -1,9 +1,5 @@
 { ... }:
 {
-  # Narrow bpftune wrapper for network-layer tuning only.
-  #
-  # Intentionally excludes tcp_conn_tuner so static qdisc/congestion-control
-  # policy remains authoritative.
   aw1cks.modules.nixos.bpftune =
     {
       config,

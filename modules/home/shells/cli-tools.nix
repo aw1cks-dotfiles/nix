@@ -1,4 +1,3 @@
-# Shell CLI tools — migrated from nix-old/modules/shell.nix
 { ... }:
 {
   aw1cks.modules.home.cli-tools =
@@ -89,7 +88,6 @@
           terraform-docs
           vault-bin
         ]
-        # Linux-only tools are omitted on nix-darwin hosts.
         ++ lib.optionals pkgs.stdenv.hostPlatform.isLinux [
           grpc_cli
           inotify-info
@@ -117,8 +115,5 @@
           theme = "oxocarbon-dark";
         };
       };
-
-      # TODO: set this up for cleaning up apps not respecting XDG
-      # programs.boxxy.enable = true;
     };
 }

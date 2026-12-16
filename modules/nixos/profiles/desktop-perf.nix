@@ -3,28 +3,11 @@ let
   inherit (config.aw1cks) modules;
 in
 {
-  # High-performance desktop tuning bundle.
-  #
-  # Sibling profile to `desktop`. Hosts that want this stack import both
-  # profiles directly:
-  #   imports = [
-  #     config.aw1cks.profiles.nixos.desktop
-  #     config.aw1cks.profiles.nixos.desktop-perf
-  #   ];
-  #
-  # Importing this profile == enabling the stack. Sub-options remain
-  # available for fine-tuning:
-  #   - aw1cks.cachyosKernel.*    (variant, lto, march)
-  #   - aw1cks.scx.scheduler
-  #   - aw1cks.zswapSwapfile.*    (path, size, compressor, etc.)
-  #   - aw1cks.bpftune.*          (opt-in network-layer auto-tuning)
-  #   - aw1cks.desktop.highPerf.* (amdPstate, mglru, damon, sysctls, etc.)
-  #
-  # Composition: this profile owns the cohesive desktop tuning (sysctls,
-  # kernel params, gamemode/oomd/irqbalance, MGLRU, DAMON) and switches
-  # on the atomic implementation modules (cachyos-kernel, scx,
-  # zswap-swapfile) with opinionated default values that hosts can
-  # override.
+  # High-performance desktop tuning bundle; sibling of `desktop` (hosts import
+  # both). Importing it enables the stack: it owns the desktop tuning (sysctls,
+  # kernel params, gamemode/oomd/irqbalance, MGLRU, DAMON) and switches on the
+  # atomic cachyos-kernel, scx and zswap-swapfile modules with overridable
+  # defaults.
   aw1cks.profiles.nixos.desktop-perf =
     {
       config,
@@ -35,10 +18,8 @@ in
     let
       cfg = config.aw1cks.desktop.highPerf;
 
-      # Profile-opinion priority: tighter than lib.mkDefault (1000) so we
-      # override nixpkgs/desktop-baseline defaults, but looser than
-      # lib.mkForce (50) so hosts can still override with plain
-      # assignment or lib.mkDefault. Conventional value is 500.
+      # Between lib.mkDefault (1000) and lib.mkForce (50): beats nixpkgs and
+      # desktop-baseline defaults, yet hosts can override with plain assignment.
       mkProfile = lib.mkOverride 500;
     in
     {

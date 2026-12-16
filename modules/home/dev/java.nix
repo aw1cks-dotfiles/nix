@@ -1,4 +1,3 @@
-# Java — from nix-upstream/modules/development/java.nix
 { ... }:
 {
   aw1cks.modules.home.java =

@@ -174,7 +174,6 @@ in
         direnv = {
           enable = true;
           package = pkgs.unstable.direnv;
-          # config = {};
           nix-direnv.enable = true;
         };
 
@@ -184,12 +183,7 @@ in
         fzf = {
           enable = true;
           changeDirWidgetCommand = "fd --type d";
-          # colors = {};
         };
-
-        # TODO: see what can be done declaratively e.g. key management/provisioning per-host.
-        # probably needs factoring out to user-specific config.
-        # gpg = {};
 
         htop = {
           enable = true;
@@ -235,7 +229,6 @@ in
           );
         };
 
-        # intelli-shell.enable = true;
         jq.enable = true;
         less.enable = true;
         lesspipe.enable = true;
@@ -251,9 +244,6 @@ in
         ripgrep-all.enable = true;
 
         starship.enable = true;
-
-        # taskwarrior.enable = true;
-        # tealdeer.enable = true;
 
         vivid = {
           enable = true;

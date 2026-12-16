@@ -17,17 +17,16 @@ recommendation to install an unsupported upstream release; older versions must b
 maintained by the OS/vendor. The source entry point uses only the standard library
 and never fetches an interpreter through Nix. The packaged `bootstrap-cache` app
 supplies pinned Python after bootstrap; both entry points execute the same Python
-code. Normal operations use `nix run .#rebuild` (also `nix run .`),
-`nix run .#update -- [inputs...]`, and `nix run .#clean -- [days]`.
+code.
 
-**Initial setup and break-glass recovery must not depend on those apps.** Run
+**Initial setup and break-glass recovery must not depend on the flake apps.** Run
 `python3 -I -S modules/integrations/_cache-bootstrap/bootstrap.py` from a reviewed
 library source checkout: it can render and repair cache policy even when the
 flake cannot evaluate. The target activation still needs a working target flake
 after cache repair. A downstream template does not bundle this Python source;
 obtain a reviewed checkout of this library and pass the downstream flake's local
-directory plus `#name` as the target. There are no wrapper recipes to copy: the
-`python3` invocation is the interface.
+directory plus `#name` as the target. The `python3` invocation is the interface;
+there are no wrapper recipes.
 
 ## Select the configuration owner
 
@@ -65,12 +64,8 @@ python3 -I -S modules/integrations/_cache-bootstrap/bootstrap.py bootstrap darwi
 python3 -I -S modules/integrations/_cache-bootstrap/bootstrap.py bootstrap standalone-hm '.#user@host'
 ```
 
-In a checkout containing the source helper those `python3` invocations are the
-full interface; there are no wrapper recipes. For a downstream flake, replace
-`'.#name'` with `'/path/to/consumer#name'`; do not assume the starter template
-contains `modules/integrations/_cache-bootstrap/bootstrap.py`.
-
-Use a real output name; the macOS/HM names above are illustrative. Run standalone
+For a downstream flake, replace `'.#name'` with `'/path/to/consumer#name'`. Use a
+real output name; the names above are illustrative. Run standalone
 HM bootstrap as the intended user, **not** with `sudo` around the whole command.
 The helper requests sudo only for daemon provisioning. System activation uses an
 explicit elevated environment; it does not forward arbitrary caller `NIX_CONFIG`
@@ -114,67 +109,40 @@ include /etc/nix/aw1cks-caches.conf
 
 Lix does not automatically discover `conf.d` fragments. The helper refuses
 symlinked, writable, declaratively managed, or ambiguously owned files instead
-of overwriting them. It validates both the restricted input fragment and the
-complete candidate configuration: the staged system file, relative admin includes,
-and the standard root user configuration sources, including `/etc/xdg/nix/nix.conf`
-and root's `~/.config/nix/nix.conf`. Arbitrary caller overrides are not forwarded.
-Configuration inspection runs explicitly offline, so recovery and network-isolated
-checks do not depend on interface detection. Cache URLs, signing keys, and
-signature-policy validation are unchanged. Parser warnings and disabled signature
-checking remain failures. Partial or manually edited owned blocks require operator
-review.
-
-Updates are serialized under a lock before inspecting the current files.
-**Enrollment** installs the fragment before adding the include to `nix.conf`,
-preserving its ownership, mode, supported standard-library metadata, and unrelated
-settings. **Synchronization** atomically replaces only the fragment; it never
-rewrites `nix.conf`, even during rollback. Trailing comments, file identity, and modification
-time of the main configuration are preserved during synchronization.
+of overwriting them, and validates the restricted input fragment and the complete
+candidate configuration (system file, relative admin includes, standard root
+user configuration sources) offline. Cache URLs, signing keys and
+signature-policy validation are unchanged; parser warnings and disabled
+signature checking remain failures. Partial or manually edited owned blocks need
+operator review. Updates are serialized under a lock. **Enrollment** installs the
+fragment before adding the include; **synchronization** atomically replaces only
+the fragment and never rewrites `nix.conf`, even during rollback.
 
 Provisioning validates the **loaded service definition**, not just its disk file.
-Only stock daemon commands from an immutable Lix installation are accepted:
-direct `nix-daemon`, its systemd `--daemon` form, `nix daemon`, and the installer's
-exact macOS `wait4path` wrapper. Arbitrary arguments, including `extra-*` and `no-*`
-policy flags, and arbitrary shell wrappers are rejected. The helper discovers the
-daemon installation from the loaded service, verifies its binaries and Lix versions,
-then parses the candidate configuration and checks liveness with its matching `nix`.
-The ordinary user's client may come from another Lix installation. Client and daemon
-installation versions are reported separately; provisioning does not replace either.
-
-On systemd, loaded properties, `NeedDaemonReload`, unit files, and manager/service
-environments are inspected. On launchd, loaded arguments and environment must agree
-with the secure plist; system-domain environments are inspected too. Overrides of
-configuration sources (`NIX_*` other than the standard TLS certificate path, `HOME`,
-or XDG configuration directories) stop provisioning. Artifact-mirror variables that
-the daemon does not read (`NIX_NPM_REGISTRY`) are permitted; add any further
-tooling variable to the reviewed allowlist in `services.py` rather than widening
-the rule. Unknown or ambiguous launchctl
-output fails closed because its diagnostic format is not a stable API.
-
-The validated service is checked again before restart (`nix-daemon.service` on
-systemd, `system/org.nixos.nix-daemon` on launchd), then a fresh connection is checked.
-Socket activation is handled by starting/restarting the service, rather than
-skipping the operation when it was previously inactive. Restarts can interrupt
-other builds. A changed definition requires operator review; the helper does not
-reload unrelated service configuration automatically.
+Only stock daemon commands from an immutable Lix installation are accepted
+(arbitrary arguments, `extra-*`/`no-*` policy flags and shell wrappers are
+rejected), and overrides of configuration sources (`NIX_*` other than the standard
+TLS certificate path, `HOME`, XDG configuration directories) in the systemd or
+launchd environment stop provisioning. Add any further harmless tooling variable
+to the reviewed allowlist in `services.py` rather than widening the rule.
+Unknown or ambiguous launchctl output fails closed. The validated service is
+checked again before restart (`nix-daemon.service` on systemd,
+`system/org.nixos.nix-daemon` on launchd), then a fresh connection is checked.
+Restarts can interrupt other builds, and a changed definition requires operator
+review. Client and daemon Lix versions are reported separately; provisioning
+replaces neither.
 
 Root-only transaction backups are kept under `/etc/nix/.aw1cks-caches.*` when
 files were changed. On an ordinary failure, modified files are restored and
-restart is retried. A failure before fragment replacement reports that the old
-policy remains installed. **After a replacement removes a cache/key, failure does
-not silently restore retired trust**: the new fragment stays installed, the
-operation fails, and an administrator must inspect the reported backups and
-service state. Persistence does not establish which policy a failed daemon is
-using. Cleanup reconciles interrupted renames before choosing a rollback.
+restart is retried. **After a replacement removes a cache/key, failure does not
+silently restore retired trust**: the new fragment stays installed, the operation
+fails, and an administrator must inspect the reported backups and service state.
+Enrollment is not crash-atomic across its two files; include ordering and backups
+make an interrupted enrollment recoverable. Inspect an abandoned
+`.aw1cks-caches.lock` before removing it by hand.
 
-There is no promise of crash-atomicity across the two enrollment files; include
-ordering and backups make an interrupted enrollment recoverable. An abandoned
-`.aw1cks-caches.lock` must be inspected before manual removal.
-
-HM never owns this daemon fragment and never runs sudo as an activation hook.
-The existing HM client settings/package selection are preserved for compatibility;
-they are not a replacement for daemon trust. This change does not reinstall the
-system Lix daemon merely because HM selects `pkgs.lix` for the client.
+HM never owns this daemon fragment and never runs sudo as an activation hook; HM
+client settings are not a replacement for daemon trust.
 
 ## Synchronization and recovery
 
@@ -223,14 +191,12 @@ does **not** report that the daemon has accepted a substitute. Neither an HTTP
 response nor `nix config show` is a daemon trust test.
 
 `probe` must run as an ordinary user against an absent, known signed **output**
-store path. It rejects `.drv` paths and explicit output selections before invoking
-`nix-store --realise`. Plain output paths use Lix's substitution-only operation;
-normal jobs and remote builders are also disabled. It does not rely on an
-untrusted client being allowed to change `extra-local-jobs`. It refuses a path
-already present and never deletes store contents. Use a controlled fixture and
-server request logs for a conclusive integration test; an arbitrary public cache
-has no promise of retaining an old path. `HASH-NAME` above is a placeholder, not a
-runnable fixture.
+store path. It rejects `.drv` paths and explicit output selections, uses Lix's
+substitution-only operation with normal jobs and remote builders disabled,
+refuses a path already present, and never deletes store contents. Use a
+controlled fixture and server request logs for a conclusive integration test; an
+arbitrary public cache has no promise of retaining an old path. `HASH-NAME` above
+is a placeholder, not a runnable fixture.
 
 After bootstrap, when the flake evaluates normally, the packaged entry point is
 also available. It is not a prerequisite for initial setup or recovery:
@@ -240,18 +206,16 @@ nix run .#bootstrap-cache -- check-caches
 nix run .#bootstrap-cache -- sync-caches
 ```
 
-The packaged app must **not** be a prerequisite for initial setup or recovery.
-`packages.bootstrap-cache-conf` remains available and uses the exact same renderer
-and `_cache-list.nix` inventory as the source-level path.
+`packages.bootstrap-cache-conf` uses the same renderer and `_cache-list.nix`
+inventory as the source-level path.
 
-## Migration from the old app
+## Retiring older setups
 
-The old `bootstrap-cache` app wrote `/etc/nix/conf.d/dendritic-caches.conf` without
-wiring an include. The new standalone installer refuses to proceed while that
-legacy file exists. Inspect whether any active file includes it, remove/migrate
-only a recognized repository-owned include, and then remove the recognized legacy
-file. Unknown contents require manual review; do not delete unrelated settings.
-The `bootstrap-cache` app name now requires an explicit owner and target.
+The old `bootstrap-cache` app wrote `/etc/nix/conf.d/dendritic-caches.conf`
+without wiring an include. The standalone installer refuses to proceed while that
+legacy file exists: inspect whether any active file includes it, remove only a
+recognized repository-owned include, then remove the recognized legacy file.
+Review unknown contents manually.
 
 When transferring a standalone host to NixOS/nix-darwin, first ensure its
 declarative settings supply the policy, then remove the marked standalone include
@@ -273,36 +237,20 @@ The VM test needs hardware acceleration. Where the build users cannot open
 emulation; pass `--option sandbox false --option build-users-group ''`, or grant
 the build users access to the device, before recording a KVM result.
 
-The tests exercise argument guards, actual source rendering and Lix configuration
-parsing, real Lix evaluation of checkout names containing URL-reserved characters,
-Git-aware source boundaries for ordinary checkouts, nested flakes and worktrees,
-temporary-filesystem transactions, repeat synchronization, retained-key conflicts,
-rollback, and interruption on either side of each commit rename. Service tests
-cover independent client/daemon installations and reject policy arguments,
-manager/service environment overrides, stale definitions, ambiguous inspection
-output, and changes between validation and restart.
-Real PTY interaction covers approval and default rejection; a virtualenv startup-hook
-fixture verifies that interpreter-relative customization cannot cross the privilege boundary.
-
-Ownership and service operations use doubles; tests do not activate a real host.
-Renderer and transaction tests require installed Lix and are skipped when unavailable.
-Extended-attribute preservation is checked where Python and the filesystem expose it;
-the implementation does not promise macOS ACL preservation beyond standard-library
-capabilities. The flake check supplies Python, Lix and Git, discovers all Python regressions,
-and compares source rendering with the packaged configuration.
-Existing CI runs flake checks on Linux and macOS.
+The unit tests cover the renderer, transactions, rollback and interruption
+points, and the service-definition checks; ownership and service operations use
+doubles, and tests do not activate a real host. Renderer and transaction tests
+require installed Lix and are skipped when unavailable. The flake check supplies
+Python, Lix and Git and compares source rendering with the packaged
+configuration; CI runs flake checks on Linux and macOS.
 
 The opt-in VM test serves an HTTPS cache with disposable test keys and exercises
-the actual ordinary-user `probe` entry point. It covers substitution, rejection
-of derivation inputs and fresh artifacts signed only by a retired key, refusal
-of conflicting root defaults, and preservation of the main configuration during
-sync. It uses a standalone-style config inside a disposable NixOS VM, not a full
-non-NixOS installation or HM activation.
+the ordinary-user `probe` entry point inside a standalone-style config in a
+disposable NixOS VM (not a full non-NixOS installation or HM activation).
 
 Before merging, run the Nix checks/formatter, the VM test, actual first activation
 on supported Linux/macOS hosts, launchd restart/failure tests, and downstream
-consumer validation. Record client and daemon versions separately. No private
-consumer contracts or generated flake inputs are intentionally changed.
+consumer validation. Record client and daemon versions separately.
 
 ## References
 

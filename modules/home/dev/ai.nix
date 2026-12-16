@@ -1,4 +1,3 @@
-# AI coding tools — from nix-upstream/modules/development/ai.nix
 { inputs, config, ... }:
 let
   estusModule = config.aw1cks.modules.home.estus;

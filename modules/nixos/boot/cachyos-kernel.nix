@@ -25,13 +25,10 @@ let
     "linuxPackages-cachyos-${variant}${ltoSuffix}${marchSuffix}";
 in
 {
-  # CachyOS prebuilt kernel via xddxdd/nix-cachyos-kernel.
-  #
-  # PLAIN-ATTRSET form (not a function) so that multiple deferred-module
-  # evaluation paths get the same identity and the module system
-  # deduplicates option declarations correctly. The nested function-form
-  # module inside `imports` is what reads pkgs/config; the attrset wrapper
-  # is what gets cached/deduplicated.
+  # Plain attrset (not a function) so multiple deferred-module evaluation
+  # paths share one identity and the module system deduplicates option
+  # declarations. The nested function-form module inside `imports` reads
+  # pkgs/config.
   aw1cks.modules.nixos.cachyos-kernel = {
     options.aw1cks.cachyosKernel = {
       enable = lib.mkOption {
