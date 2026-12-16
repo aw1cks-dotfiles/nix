@@ -80,6 +80,19 @@ jobs:
             runner: macos-latest
     steps:
       - uses: actions/checkout@v7
+      # rustc's fat-LTO build of omp-native outgrows the Linux runner's memory,
+      # and the OOM killer takes the runner agent with it. macOS runners page.
+      - name: Enlarge swap
+        if: runner.os == 'Linux'
+        run: |
+          sudo swapoff -a
+          sudo rm -f /mnt/swapfile
+          sudo fallocate -l 24G /mnt/swapfile
+          sudo chmod 600 /mnt/swapfile
+          sudo mkswap /mnt/swapfile
+          sudo swapon /mnt/swapfile
+          free -h
+          df -h /mnt
       - uses: samueldr/lix-gha-installer-action@v2026-02-22
         with:
           github_access_token: ${{ secrets.GITHUB_TOKEN }}
