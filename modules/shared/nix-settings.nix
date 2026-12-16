@@ -11,9 +11,8 @@ let
       "flakes"
     ];
 
-    # Shared inputs can publish their own binary caches. The authoritative list
-    # lives in ./cache-list.nix so that the bootstrap-cache app can generate an
-    # identical nix.conf from the same source without duplicating entries here.
+    # The list lives in ./_cache-list.nix so the bootstrap-cache app can
+    # generate an identical nix.conf from the same source.
     extra-substituters = caches.substituters;
     extra-trusted-public-keys = caches.trustedPublicKeys;
 

@@ -28,8 +28,7 @@
       modules.mpv.upscaling.enable = true;
       modules.finicky.enable = true;
       modules.zen-browser.corpProfile.enable = true;
-      # Carried over from the hand-written ~/.ssh/config: entries the network
-      # model doesn't describe. kikimora's entries return with that host.
+      # Entries the network model doesn't describe.
       modules.ssh.manualConfig = ''
         Host desktop
           ForwardAgent yes
@@ -45,7 +44,7 @@
           StrictHostKeyChecking accept-new
           VisualHostKey yes
       '';
-      # Also canonicalize names with up to three dots, as before.
+      # Also canonicalize names with up to three dots.
       programs.ssh.extraOptionOverrides.CanonicalizeMaxDots = "3";
       # Targets the other personal NixOS hosts; see modules/home/dev/estus.nix.
       programs.estus.enable = true;

@@ -6,8 +6,8 @@
 with pkgs;
 [
   bash-language-server
-  # nixpkgs has no standalone clangd; the server ships in clang-tools, whose
-  # closure is ~2.1 GB because it pulls clang and llvm.
+  # nixpkgs has no standalone clangd; it ships in clang-tools (large closure:
+  # pulls clang and llvm).
   clang-tools
   # Neovim configures docker_compose_language_service explicitly; OMP does not
   # (yamlls covers compose there).
@@ -29,7 +29,7 @@ with pkgs;
   taplo
   terraform-ls
   ty
-  # tsc's --lsp mode is TypeScript 7+; the pinned tsc 5.9.3 rejects the flag, so
+  # tsc's --lsp mode needs TypeScript 7+; the pinned tsc rejects the flag, so
   # OMP drops its typescript-native definition and needs this instead.
   typescript-language-server
   vscode-langservers-extracted

@@ -1,4 +1,3 @@
-# Kubernetes tools — migrated from nix-old/modules/kubernetes.nix
 { lib, ... }:
 {
   aw1cks.modules.home.kubernetes =

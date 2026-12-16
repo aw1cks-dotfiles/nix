@@ -1,4 +1,3 @@
-# Container tools — from nix-upstream/modules/development/containers.nix
 { lib, ... }:
 {
   aw1cks.modules.home.containers =

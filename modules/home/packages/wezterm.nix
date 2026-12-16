@@ -1,4 +1,3 @@
-# Wezterm - extracted from gui-apps
 { ... }:
 {
   aw1cks.modules.home.wezterm =

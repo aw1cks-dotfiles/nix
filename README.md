@@ -70,5 +70,5 @@ which does not need the flake to evaluate or an app to build. See
 - Standalone Home Manager hosts use `configurations.home."user@host"` naming.
 - The shared NVIDIA contract for standalone Home Manager lives under `configurations.home.<name>.nvidia` and expects a host-local JSON pin file.
 - Downstream `flake-file` consumers should import `inputs.dendritic-lib.flakeModules.downstream-flake-file` alongside `inputs.flake-file.flakeModules.default`.
-- The shared macOS Homebrew cask list lives in [`modules/darwin/homebrew.nix`](./modules/darwin/homebrew.nix); MacTeX and Microsoft Teams are intentionally excluded.
-- Zoom is installed through the Homebrew cask on macOS and `pkgs.zoom-us` on Linux. The macOS cask avoids the ad-hoc-signed Nix package invalidating hash-bound screen-recording permissions after upgrades. When migrating, quit Zoom before `nix run .#rebuild`, then launch `/Applications/zoom.us.app` and grant screen-recording access again; remove stale Home Manager Zoom entries from Privacy & Security if necessary.
+- The shared macOS Homebrew cask list lives in [`modules/darwin/homebrew.nix`](./modules/darwin/homebrew.nix).
+- Zoom is a Homebrew cask on macOS because the ad-hoc-signed Nix package invalidates hash-bound screen-recording permissions after upgrades; Linux uses `pkgs.zoom-us`.

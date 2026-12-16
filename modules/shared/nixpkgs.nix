@@ -1,5 +1,4 @@
-# Shared constructor-owned nixpkgs marker modules.
-# Constructors now own configured package-set creation for each platform.
+# Marker modules only: constructors own configured package-set creation.
 { lib, ... }:
 {
   options.aw1cks.modules.shared = lib.mkOption {

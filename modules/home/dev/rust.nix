@@ -1,4 +1,3 @@
-# Rust tooling — from nix-upstream/modules/development/rust.nix
 {
   config,
   inputs,

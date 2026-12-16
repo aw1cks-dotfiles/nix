@@ -1,4 +1,3 @@
-# Home-manager self-management — migrated from nix-old/modules/home-manager.nix
 { config, ... }:
 {
   aw1cks.modules.home.home-manager = {
@@ -12,9 +11,7 @@
       nh.enable = true;
       nix-index = {
         enable = true;
-        # We disable these in favour of our own command-not-found implementation.
-        # This was done to customise the output format.
-        # See config.aw1cks.modules.home.command-not-found
+        # Replaced by config.aw1cks.modules.home.command-not-found (custom output format).
         enableBashIntegration = false;
         enableZshIntegration = false;
       };

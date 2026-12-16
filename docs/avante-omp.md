@@ -31,12 +31,12 @@ request for Bash and mutating tools; review its Allow/Deny control in Avante bef
 the tool can run.
 
 OMP normally follows that ACP decision with its own TUI approval for Bash. Avante
-0.0.27 cannot render the ACP elicitation required by that second prompt, so its
+cannot render the ACP elicitation required by that second prompt, so its
 ACP launch receives a private configuration overlay with only
 `tools.approval.bash: allow`. This leaves the ACP Allow/Deny gate intact and does
 not alter normal OMP or OMP TUI policy.
 
-Avante 0.0.27 also does not implement ACP terminal delegation. Bash output is
+Avante also does not implement ACP terminal delegation. Bash output is
 shown as a tool-call result rather than an editor terminal card.
 
 Use Avante + OMP ACP for synchronous editor tasks. Do not rely on it to report work that an agent starts after the prompt has completed, including deliberately detached shell jobs, asynchronous task batches, or long-running subagents. The ACP wake/resume lifecycle is not yet a reliable Avante + OMP contract. Use the native OMP TUI for that work instead.

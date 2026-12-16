@@ -20,15 +20,11 @@ let
     .${zpool};
 in
 {
-  # Managed swapfile + zswap (compressed in-RAM cache backed by the
-  # swapfile on disk). Does NOT configure hibernation (requires resume=
-  # + resume_offset, intentionally out of scope here).
+  # Does not configure hibernation (needs resume= + resume_offset).
   #
-  # CONSTRAINT: swapfile path must live on a non-CoW filesystem
-  # (ext4/xfs are fine; btrfs needs `btrfs filesystem mkswapfile` on a
-  # nodatacow subvolume and is not handled here).
-  #
-  # Owns the `aw1cks.zswapSwapfile.*` option surface.
+  # CONSTRAINT: the swapfile must live on a non-CoW filesystem (ext4/xfs are
+  # fine; btrfs needs `btrfs filesystem mkswapfile` on a nodatacow subvolume
+  # and is not handled here).
   aw1cks.modules.nixos.zswap-swapfile =
     { config, ... }:
     let

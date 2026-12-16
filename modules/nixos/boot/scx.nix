@@ -13,8 +13,6 @@ let
   ];
 in
 {
-  # SCX (sched-ext) userspace scheduler.
-  # Owns the `aw1cks.scx.*` option surface.
   aw1cks.modules.nixos.scx =
     {
       config,

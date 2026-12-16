@@ -24,16 +24,11 @@ present, including values left by the old activation. Change managed keys in Nix
 
 ### Model-specific system prompts
 
-The AI module packages system templates for the Codex Sol and Astra routes.
-Both start from the raw Handlebars template in the pinned `oh-my-pi` input, so
-updating the input refreshes the base without copying it into the checkout.
-Astra's extra prose guidance applies to main sessions, not to the advisor.
-
-The managed overlay points directly at the packaged templates; nothing needs
-to be copied into the user prompt directory. Override an individual selector
-under `modules.ai.omp.settings.systemPromptTemplates` to use a different
-template, including when swapping in an OMP package from a different source
-revision. An explicit or discovered system prompt still takes precedence.
+The AI module packages system templates for the Codex Sol and Astra routes from
+the raw Handlebars template in the pinned `oh-my-pi` input. The managed overlay
+points directly at them; override an individual selector under
+`modules.ai.omp.settings.systemPromptTemplates` to use a different template. An
+explicit or discovered system prompt still takes precedence.
 
 ### One-time cleanup of the old generated settings
 
@@ -100,7 +95,7 @@ setting.
 
 ## Manual move to XDG
 
-These commands describe the pinned OMP 18.19 default-profile layout. Run them in
+These commands describe the default-profile layout. Run them in
 an ordinary **Bash** shell, not inside an OMP session. Stop all OMP sessions,
 editor/Tern agents, workers, and daemons first, and keep them stopped throughout.
 Do not stop Tern itself if it has no OMP agents. Take an offline backup before

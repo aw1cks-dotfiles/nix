@@ -1,5 +1,3 @@
-# Core development tools — from nix-upstream/modules/development/default.nix
-# Language-specific tools are in separate modules: ai.nix, containers.nix, java.nix, rust.nix
 { inputs, lib, ... }:
 {
   aw1cks.modules.home.dev-tools =
@@ -62,7 +60,6 @@
             GOPATH = [ "${config.xdg.dataHome}/go" ];
           };
         };
-        # rizin.enable = true;
         uv = {
           enable = true;
           settings = {

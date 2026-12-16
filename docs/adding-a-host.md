@@ -5,11 +5,7 @@ Add hosts in two places:
 - `hosts/facts.nix` for shared metadata
 - `hosts/<name>/configuration.nix` for repo-local composition
 
-`hosts/default.nix` is the explicit host loader. It imports `hosts/facts.nix` and each `hosts/<name>/configuration.nix`, but it does not recurse into host-local support files.
-
-That means sibling files such as `hosts/<name>/hardware-configuration.nix` or `hosts/<name>/disko.nix` are safe to keep next to `configuration.nix`; they stay private unless that host root imports them.
-
-Repo-local provisioning helpers can live there too. For example, `hosts/<name>/bootstrap-pre-kexec.sh` is available to the `install-host` wrapper for source-OS preparation before `nixos-anywhere` kexecs into the installer.
+`hosts/default.nix` is the explicit host loader. It imports `hosts/facts.nix` and each `hosts/<name>/configuration.nix`, but does not recurse into host-local support files: siblings such as `hardware-configuration.nix`, `disko.nix` or a provisioning helper like `bootstrap-pre-kexec.sh` (used by the `install-host` wrapper before `nixos-anywhere` kexecs) stay private unless that host root imports them.
 
 ## 1. Add Facts
 
@@ -56,14 +52,6 @@ in host composition, not facts; the AI module does not import them. Both
 embedded and standalone Home Manager receive the machine's facts from the
 constructors. See [networking setup and lifecycle](./downstream-template.md#declarative-private-tailscale-serve).
 
-Keep these out of facts:
-
-- `module`
-- embedded `home`
-- local paths
-- `nvidia.pinFile`
-- secrets
-
 ## 2. Add The Composition Root
 
 Create `hosts/<name>/configuration.nix` and declare the appropriate `configurations.*` entry.
@@ -103,17 +91,7 @@ Example NixOS host with embedded Home Manager:
 }
 ```
 
-Keep host declarations minimal.
-
-Constructors already resolve shared values such as:
-
-- system
-- username
-- home directory
-- darwin hostname and host platform defaults
-- role-derived profile imports
-
-The current resolution rules come from `modules/constructors/*.nix`, `modules/constructors/_lib.nix`, and `modules/schema/identity.nix`.
+Keep host declarations minimal: constructors already resolve system, username, home directory, darwin hostname and platform defaults, and role-derived profile imports (see `modules/constructors/*.nix`, `modules/constructors/_lib.nix`, and `modules/schema/identity.nix`).
 
 ## 3. Keep Local Concerns Local
 
@@ -162,19 +140,9 @@ See [`docs/secret-management.md`](./secret-management.md).
 
 ## 6. Domain-Joined Linux Notes
 
-This mostly matters for standalone Home Manager hosts on non-NixOS Linux.
+This mostly matters for standalone Home Manager hosts on non-NixOS Linux. On some domain-joined machines, Nix-built binaries fail user, group, or host lookups because the host relies on `sssd` NSS plugins that non-NixOS Nix-built glibc binaries cannot load. Installing `nscd` with the host package manager can work around that by exposing a socket at `/var/run/nscd/socket`, which glibc consults.
 
-On some domain-joined machines, Nix-built binaries can fail user, group, or host lookups even though the host itself is configured correctly. A common cause is that the host relies on `sssd` NSS plugins from `/etc/nsswitch.conf`, while non-NixOS Nix-built glibc binaries often cannot use those host NSS plugins directly.
-
-Installing `nscd` with the host package manager can work around that by exposing an `nscd`-compatible socket at `/var/run/nscd/socket`, which glibc will consult for those lookups.
-
-Treat this as an operational workaround, not a repo contract:
-
-- it can be a practical fix when standalone Home Manager bootstrap or runtime behavior depends on NSS lookups
-- upstream SSSD guidance warns about running `nscd` alongside `sssd` because of caching and behavior conflicts
-- alternatives such as `nsncd` may be a better fit, but they are not yet documented here as a validated standard path
-
-If a downstream environment needs a stronger recommendation than this note, document the validated local approach there rather than promoting an unverified repo-wide rule.
+Treat this as an operational workaround, not a repo contract: SSSD guidance warns against running `nscd` alongside `sssd` (`nsncd` may fit better, but is not validated here). If a downstream environment needs a stronger recommendation, document the validated local approach there.
 
 ## 7. Validate Narrowly
 
