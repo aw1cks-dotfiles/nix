@@ -434,6 +434,27 @@ Linux, both units), back up the entire private state directory, rebuild, then
 explicitly start it. Native startup may migrate the SQLite schema in a way older
 binaries cannot open. Disabling management does not delete or downgrade state.
 
+## ABKit and ovnfs
+
+`aw1cks.modules.home.abkit` and `aw1cks.modules.home.ovnfs` are independent of
+Tern: import them at the host's composition root, then opt in with
+`modules.abkit.enable` / `modules.ovnfs.enable`. Both pin Stencil's public
+release archives, so unlike Tern they need no manual import.
+
+With ABKit enabled, Tern's browser blocks and omp's WebKit browser use the pinned
+engine, and omp no longer downloads or updates its own copy in `~/.o2/lib/abkit`.
+Browser blocks then run no Safari extensions;
+`modules.tern.environment.STENCIL_WEBKIT = "system"` switches them back to
+Safari's WebKit.
+
+With ovnfs on PATH, omp points agents at ovnfs checkouts and runs isolated
+subagents in them. `ovnfs update` cannot replace the store binary; after a
+rebuild that updates it, `ovnfs restart` moves the running daemon onto it. Linux
+mounts need `fusermount3`.
+
+Leave Tern's own ABKit and ovnfs installers unused: they manage separate,
+self-updating copies.
+
 ## Rust toolchains
 
 `aw1cks.modules.home.rust` keeps rustup as the toolchain dispatcher, so

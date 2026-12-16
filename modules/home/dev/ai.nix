@@ -12,6 +12,7 @@ in
     }:
     let
       cfg = config.modules.ai;
+      abkit = lib.attrByPath [ "modules" "abkit" ] { enable = false; } config;
       # tgrab's flake exports only some systems; absent ones must not fail evaluation.
       tgrabPackage =
         let
@@ -562,6 +563,10 @@ in
           # The skill only makes sense when the binary is on PATH.
           ++ lib.optional (tgrabPackage == null) "-builtin/tgrab";
         modules.ai.skillsSource = skills.build cfg.skills;
+        # omp downloads and updates an engine only when no path names one.
+        modules.ai.omp = lib.mkIf abkit.enable {
+          settings.browser.webkitPath = lib.mkDefault "${abkit.package}/lib/abkit";
+        };
 
         home.packages = [
           pkgs.llm-agents.claude-code
