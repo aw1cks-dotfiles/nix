@@ -61,6 +61,10 @@
           default = { };
           description = "Browser policies to merge with defaults.";
         };
+        corpProfile.enable = lib.mkEnableOption ''
+          a `corp` Zen profile beside `default`. Each profile keeps its own
+          cookies, site data, history and saved logins
+        '';
       };
 
       config = lib.mkIf cfg.enable {
@@ -126,6 +130,10 @@
                   }
                   CSS
                 '';
+          };
+          profiles.corp = lib.mkIf cfg.corpProfile.enable {
+            id = 1;
+            path = "corp";
           };
           policies =
             let

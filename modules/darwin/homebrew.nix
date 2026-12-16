@@ -9,6 +9,7 @@
       casks = [
         "calibre"
         "crystalfetch"
+        "finicky"
         "keepingyouawake"
         "microsoft-auto-update"
         "microsoft-remote-desktop"

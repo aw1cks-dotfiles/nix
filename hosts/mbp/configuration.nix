@@ -19,12 +19,15 @@
     home = {
       imports = [
         config.aw1cks.modules.home.tailscale-serve
+        config.aw1cks.modules.home.finicky
         config.aw1cks.modules.home.kata
         config.aw1cks.modules.home.colima
         config.aw1cks.modules.home.colimabar
       ];
       home.stateVersion = "25.11";
       modules.mpv.upscaling.enable = true;
+      modules.finicky.enable = true;
+      modules.zen-browser.corpProfile.enable = true;
       # Carried over from the hand-written ~/.ssh/config: entries the network
       # model doesn't describe. kikimora's entries return with that host.
       modules.ssh.manualConfig = ''
