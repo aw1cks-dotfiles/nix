@@ -42,7 +42,8 @@ regenerates at the enclosing checkout's
 root, and fetches all input sources, including unused ones. GitHub authentication
 is best-effort and confined to update; rebuild never injects a token into NH.
 A cold-store rebuild or initial app resolution can still hit rate limits. Clean
-runs `nh clean all`, keeping 7 days by default; extra flags go to nh.
+runs `nh clean all`, keeping 7 days by default; extra flags go to nh (add
+`--optimise` for a full store optimise; `auto-optimise-store` covers new paths).
 Use `nix run .#update -- nixpkgs` for a single input. Run the app in a different
 checkout to update that checkout; use normal `--override-input` flags on
 `nix flake check` for local library integration testing.

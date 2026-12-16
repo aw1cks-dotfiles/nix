@@ -34,7 +34,7 @@ This repo is opinionated about a few things:
 - Regenerate the generated flake: `nix run .#write-flake`
 - Rebuild the current machine: `nix run .#rebuild`
 - Update inputs, regenerate the root flake, and fetch input sources: `nix run .#update -- [inputs...]` (arguments are forwarded to `nix flake update`)
-- Clean all profiles, gcroots and the store: `nix run .#clean -- [days] [nh clean all flags...]` (default retention: 7 days; e.g. `-- 7 --dry`)
+- Clean all profiles, gcroots and the store: `nix run .#clean -- [days] [nh clean all flags...]` (default retention: 7 days; e.g. `-- 7 --dry`). There is no separate optimise pass because `auto-optimise-store` deduplicates on write; add `--optimise` for a full pass.
 - Rebuild through the default app: `nix run .` (alias of `.#rebuild`)
 - Run the pinned frontends directly:
   - `nix run .#nh -- ...`
