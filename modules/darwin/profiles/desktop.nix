@@ -7,6 +7,7 @@ in
     imports = [
       modules.darwin.nix-settings
       modules.darwin.homebrew
+      modules.darwin.sudo-touch-id
     ];
   };
 }
