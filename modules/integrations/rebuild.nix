@@ -75,34 +75,13 @@
       };
       clean = pkgs.writeShellApplication {
         name = "clean";
+        runtimeInputs = [ pkgs.nh ];
         text = ''
-          mode=all
-          case "''${1-}" in
-            --gc-only) mode=gc; shift ;;
-            --optimise-only) mode=optimise; shift ;;
-          esac
-          days="''${1:-7}"
-          nix_command=(nix)
-          if [[ "$(uname -s)" == Darwin ]]; then
-            nix_command=(sudo -H nix)
-          fi
-          if [[ "$mode" != optimise ]]; then
-            if [[ "$(uname -s)" == Darwin ]]; then
-              generations="+$days"
-              if [[ "$days" == 0 ]]; then generations=old; fi
-              sudo -H nix-env --profile /nix/var/nix/profiles/system --delete-generations "$generations"
-            elif [[ "$days" == 0 ]]; then
-              nix profile wipe-history
-            else
-              nix profile wipe-history --older-than "''${days}d"
-            fi
-            "''${nix_command[@]}" store gc
-          fi
-          if [[ "$mode" != gc ]]; then
-            "''${nix_command[@]}" store optimise
-          fi
+          days=7
+          if [[ "''${1-}" =~ ^[0-9]+$ ]]; then days="$1"; shift; fi
+          exec nh clean all --keep-since "''${days}d" "$@"
         '';
-        meta.description = "Prune generations, collect garbage, and optimise the store (default: 7 days)";
+        meta.description = "Clean all profiles, gcroots and the store with nh (default: keep 7 days)";
       };
     in
     {
