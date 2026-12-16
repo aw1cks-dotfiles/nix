@@ -25,6 +25,8 @@
         config.aw1cks.modules.home.kata
         config.aw1cks.modules.home.colima
         config.aw1cks.modules.home.colimabar
+        config.aw1cks.modules.home.abkit
+        config.aw1cks.modules.home.ovnfs
       ];
       home.stateVersion = "25.11";
       modules.mpv.upscaling.enable = true;
@@ -96,6 +98,8 @@
       };
       modules.colimabar.enable = true;
       modules.learnharness.enable = true;
+      modules.abkit.enable = true;
+      modules.ovnfs.enable = true;
       modules.tern = {
         enable = true;
         settings = {

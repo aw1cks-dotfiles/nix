@@ -12,6 +12,7 @@ in
     }:
     let
       cfg = config.modules.tern;
+      abkit = lib.attrByPath [ "modules" "abkit" ] { enable = false; } config;
       isDarwin = pkgs.stdenv.hostPlatform.isDarwin;
       supportedSystems = builtins.attrNames (import ../../integrations/_tern-sources.nix).artifacts;
       desktop = import ../../integrations/_tern-desktop.nix;
@@ -214,6 +215,11 @@ in
       };
 
       config = lib.mkIf cfg.enable {
+        # Browser blocks run this engine instead of one in ~/.o2/lib/abkit; the
+        # option also reaches the session and remote services.
+        modules.tern.environment = lib.mkIf abkit.enable {
+          STENCIL_WEBKIT_DIR = lib.mkDefault "${abkit.package}/lib/abkit";
+        };
         assertions = [
           {
             assertion = isDarwin || pkgs.stdenv.hostPlatform.isLinux;

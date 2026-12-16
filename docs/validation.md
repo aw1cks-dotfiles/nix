@@ -149,6 +149,15 @@ Native runtime acceptance uses a temporary home, state directory and free loopba
 
 This proves the runner and clients, not live launchd/systemd lifecycle behavior.
 
+### ABKit and ovnfs
+
+`packages.<system>.{abkit,ovnfs}` are not flake checks. Their install checks run in the build, except ABKit's start check on Darwin, which runs after it:
+
+```sh
+nix build .#abkit .#ovnfs --no-link
+printf '\014\000\000\000{"hello":{}}' | "$(nix build .#abkit --no-link --print-out-paths)/lib/abkit/ABHost" | grep -a welcome
+```
+
 ### Rust toolchains
 
 `checks.<system>.rust-toolchains` runs offline in isolated homes; it does not activate a real home or build the generic-Linux rustup override.
