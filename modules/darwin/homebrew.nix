@@ -7,7 +7,6 @@
       casks = [
         "calibre"
         "crystalfetch"
-        "finicky"
         "keepingyouawake"
         "omnissa-horizon-client"
         "tailscale-app"

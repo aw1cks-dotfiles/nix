@@ -133,7 +133,8 @@ does not overwrite it.
 Profiles keep separate cookies, site data, history, logins and extension storage;
 policies apply to both. On macOS, `aw1cks.modules.home.finicky` routes OpenVPN
 Access Server web sign-in pages to `corp` and everything else to `default`.
-Making Finicky the default browser is a one-time manual step.
+The host installs the `finicky` cask itself; making Finicky the default browser
+is a one-time manual step.
 
 ## LearnHarness
 
