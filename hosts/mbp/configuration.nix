@@ -78,8 +78,8 @@
           };
           modelRoles.judge = "openrouter/perplexity/pplx-decider-v1.3:free";
           retry.fallbackChains.judge = [
+            "openrouter/liquid/d1.3-ultra"
             "openrouter/baseten/elephant-1"
-            "openrouter/liquid/d1.1"
           ];
         };
       };
