@@ -83,8 +83,9 @@
 
         programs.zen-browser = {
           enable = true;
-          # Home Manager 26.05 applies Firefox wrapper arguments to Zen's signed,
-          # unwrapped Darwin package. Remove once home-manager#9486 is backported.
+          # Home Manager release-26.05 lacks home-manager#9486, so it passes
+          # Firefox wrapper arguments (`cfg`, `pkcs11Modules`) to Zen's Darwin
+          # package and evaluation fails. Remove once the pinned release has it.
           # See zen-browser-flake#82 and zen-browser-flake#361.
           package = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin (
             lib.mkForce (lib.makeOverridable (_: zenDarwinPackage) { })
