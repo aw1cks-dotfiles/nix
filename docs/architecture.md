@@ -209,6 +209,21 @@ restart Zen to load the profile CSS and policy changes. Existing unmanaged
 `userContent.css` files may need backing up before Home Manager can install
 its link; activation does not overwrite them automatically.
 
+## Zen corp profile and Finicky
+
+`modules.zen-browser.corpProfile.enable` adds a `corp` Zen profile beside
+`default`. Profiles keep separate cookies, site data, history, saved logins
+and extension storage. Policies, including force-installed extensions, apply
+to both.
+
+On macOS, `aw1cks.modules.home.finicky` writes `~/.config/finicky.js`:
+OpenVPN Access Server web sign-in pages (`/saml/redirect/?RelayState=vpnauth~~…`,
+or anything Tunnelblick opens) open in the `corp` profile; all other URLs open
+in `default`. Finicky 4.2.2 resolves profiles only for Chromium browsers, so
+the config passes `open -n --args -P <profile>` itself. Finicky's menu bar
+icon is hidden. The Finicky app is a cask in `modules/darwin/homebrew.nix`.
+macOS requires a one-time manual step to make Finicky the default browser.
+
 ## LearnHarness
 
 `packages.<system>.learnharness` repackages the pinned upstream DMG on
