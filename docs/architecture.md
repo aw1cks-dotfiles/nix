@@ -1074,34 +1074,6 @@ Provisioning-specific bootstrap access stays repo-local rather than expanding th
 - hosts can provide an optional embedded `home` payload
 - the constructor derives `system.primaryUser`, `users.users.<name>.home`, and Home Manager username/home-directory defaults from resolved identity data
 
-The Darwin desktop profile imports `aw1cks.modules.darwin.chatgpt-desktop` and
-enables the official ChatGPT desktop app through Homebrew's `chatgpt` cask by
-default. Downstream consumers can disable it in their nix-darwin host module
-without `lib.mkForce`:
-
-```nix
-configurations.darwin.work-mac.module = {
-  modules.ai.chatgpt.enable = false;
-};
-```
-
-The atomic module defaults to disabled when imported without the desktop
-profile. To opt in independently, import
-`config.aw1cks.modules.darwin.chatgpt-desktop` and set
-`modules.ai.chatgpt.enable = true;` in the nix-darwin module. This enables
-Homebrew management; Homebrew itself must already be installed. This feature
-does not install an unofficial Linux client.
-
-The option uses the same `modules.ai` namespace as the Home Manager AI tools,
-but belongs to the nix-darwin module system: setting it inside a Home Manager
-configuration does not control system-wide Homebrew management. The desktop
-profile owns the GUI app default, independently of the developer AI profile
-and its OMP model-tier settings.
-
-Disabling removes the cask from the managed Brewfile. The desktop profile's
-existing `homebrew.onActivation.cleanup = "zap"` policy can uninstall it and
-remove application data on the next activation.
-
 The shared Home Manager `multimedia-apps` module disables mpv's horizontal
 swipe/wheel seeking on macOS through `programs.mpv.bindings`. Vertical volume
 scrolling and keyboard controls remain enabled; Linux bindings are unchanged.
