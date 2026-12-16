@@ -1,8 +1,6 @@
 { ... }:
 {
   aw1cks.modules.darwin.homebrew = {
-    security.pam.services.sudo_local.touchIdAuth = true;
-
     homebrew = {
       enable = true;
       onActivation.cleanup = "zap";
