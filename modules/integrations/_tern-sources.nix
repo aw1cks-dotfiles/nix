@@ -1,17 +1,17 @@
 {
-  version = "0.9.41";
+  version = "0.9.58";
   artifacts = {
     aarch64-darwin = {
-      name = "Tern-0.9.41-macos-arm64.dmg";
-      hash = "sha256-DtF4x/xqE94mZ4n9KWuAikp7AXhxU4E6XqaHScSs5VE=";
+      name = "Tern-0.9.58-macos-arm64.dmg";
+      hash = "sha256-xJrIiQsHdaoyahcddFRgin9JIEzWiQBk4JjSir7ZEIA=";
     };
     x86_64-linux = {
-      name = "Tern-0.9.41-linux-x86_64.tar.gz";
-      hash = "sha256-VNRFLkNDpRqSACQvo/TGJynJ7aDhto0lH1JyBI4kZcQ=";
+      name = "Tern-0.9.58-linux-x86_64.tar.gz";
+      hash = "sha256-r/Qvk9S3+UAptAaJpCd564NULP4JdVgm1J28f13EGTQ=";
     };
     aarch64-linux = {
-      name = "Tern-0.9.41-linux-arm64.tar.gz";
-      hash = "sha256-WQiRWjA0VnoVLdq5s+Eotax9jRl5hmHqRm6sliUIOnE=";
+      name = "Tern-0.9.58-linux-arm64.tar.gz";
+      hash = "sha256-/uMd/G42hL9skhE/nvFubiTg40eogBNE/eXN3Pge/IE=";
     };
   };
 }
