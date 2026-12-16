@@ -7,6 +7,8 @@
         config.aw1cks.modules.darwin.linux-builder
       ];
       services.tailscale-app.enable = true;
+      # Pairs with the Home Manager `modules.finicky.enable` below.
+      homebrew.casks = [ "finicky" ];
       nix.linux-builder.config = { lib, ... }: {
         # Merge with upstream's forced list without replacing the daemon key.
         services.openssh.authorizedKeysFiles = lib.mkForce [

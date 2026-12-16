@@ -1,7 +1,7 @@
 # Finicky URL routing on macOS: OpenVPN Access Server web sign-in pages
 # (WEB_AUTH, as opened by Tunnelblick) go to Zen's `corp` profile; every other
-# link goes to `default`. The Finicky app itself is a Homebrew cask in
-# modules/darwin/homebrew.nix.
+# link goes to `default`. Install the app with `homebrew.casks = [ "finicky" ]`
+# in the host's nix-darwin module.
 { ... }:
 {
   aw1cks.modules.home.finicky =
