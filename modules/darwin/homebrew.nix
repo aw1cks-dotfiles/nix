@@ -12,7 +12,6 @@
         "omnissa-horizon-client"
         "tailscale-app"
         "tunnelblick"
-        "ytmdesktop-youtube-music"
         "zoom"
       ];
     };

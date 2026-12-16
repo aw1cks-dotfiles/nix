@@ -9,9 +9,9 @@
         with pkgs;
         [
           mumble
+          pear-desktop
           qbittorrent
           syncplay
-          ytmdesktop
         ]
         ++ lib.optionals pkgs.stdenv.hostPlatform.isLinux [
           playerctl

@@ -168,7 +168,7 @@ let
       "Mod+Return".action.spawn = [ "wezterm" ];
       "Mod+Shift+Return".action.spawn = [ "wezterm" ];
       "Mod+F12".action.spawn = [ "zen-twilight" ];
-      "Mod+F11".action.spawn = [ "ytmdesktop" ];
+      "Mod+F11".action.spawn = [ "pear-desktop" ];
       "Mod+M".action.spawn = [ "mumble" ];
       "Mod+Print".action.screenshot = { };
 
