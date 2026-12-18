@@ -368,11 +368,11 @@
         "nixpkgs": "nixpkgs"
       },
       "locked": {
-        "lastModified": 1796765463,
-        "narHash": "sha256-ZbiQcIP2IcfNxYtcvp3IRHFys4kvtzPKhRJR/Y3jl4g=",
+        "lastModified": 1797583045,
+        "narHash": "sha256-gtMOSykpJIqnVWu85lihBgMMNf4ACmTOlk7pUfZIcA0=",
         "owner": "aw1cks",
         "repo": "estus",
-        "rev": "5ed0e29a65cb46f2dfd67712af840c9394de7333",
+        "rev": "9fdb50ef2f7953cf0b3a632e990f6ef0ce9db774",
         "type": "github"
       },
       "original": {
